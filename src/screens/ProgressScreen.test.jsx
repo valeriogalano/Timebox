@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, vi } from 'vitest';
-import { render, within, fireEvent } from '@testing-library/react';
+import { act, render, within, fireEvent } from '@testing-library/react';
 import ProgressScreen from './ProgressScreen.jsx';
 import { getToday, fmt, getMondayOfWeek, addDays } from '../utils';
 
@@ -80,6 +80,34 @@ describe('ProgressScreen / Settimana: limiti e budget', () => {
     // Carico: 15h fatte su 0h di obiettivo, scarto totale oltre
     expect(getByText('fatte su 0h di obiettivo')).toBeInTheDocument();
     expect(getByText('15h oltre')).toBeInTheDocument();
+  });
+
+  test('aggiorna le aree e gli avvisi mentre Andamento resta aperto', async () => {
+    const recurring = [{ id: 'r1', clientId: 'c1', day: 0, slot: 'am', hours: 4, position: 0 }];
+    const screen = externalRefreshTick => (
+      <ProgressScreen clients={clients} projects={projects} recurring={recurring} screen="progress"
+        weekOffset={0} setWeekOffset={() => {}} externalRefreshTick={externalRefreshTick} />
+    );
+    const warning = { name: 'Area chiusa questa settimana, con un obiettivo sopra lo zero' };
+    let finishInitialRead;
+    window.api.getWeekAreaStatuses = () => new Promise(resolve => { finishInitialRead = resolve; });
+    const view = render(screen(0));
+    expect(await view.findByLabelText('Obiettivo Libera')).toBeInTheDocument();
+    expect(view.queryByRole('img', warning)).not.toBeInTheDocument();
+
+    window.api.getWeekAreaStatuses = () => Promise.resolve([
+      { areaId: 'c1', status: 'closed' }, { areaId: 'c3', status: 'closed' },
+    ]);
+    view.rerender(screen(1));
+    await view.findByRole('img', warning);
+    await act(async () => finishInitialRead([]));
+    expect(view.getByRole('img', warning)).toBeInTheDocument();
+    expect(view.queryByLabelText('Obiettivo Libera')).not.toBeInTheDocument();
+
+    window.api.getWeekAreaStatuses = () => Promise.resolve([]);
+    view.rerender(screen(2));
+    expect(await view.findByLabelText('Obiettivo Libera')).toBeInTheDocument();
+    expect(view.queryByRole('img', warning)).not.toBeInTheDocument();
   });
 
   test('uno scarto entro la tolleranza dei verdetti si legge "in pari", oltre no', async () => {

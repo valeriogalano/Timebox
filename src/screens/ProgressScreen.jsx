@@ -54,7 +54,7 @@ function periodLabel(offset) {
 }
 
 // ── Main component ────────────────────────────────────────────────────────────
-export default function ProgressScreen({ clients, projects, recurring, screen, initialLens, onLensConsumed, weekOffset, setWeekOffset }) {
+export default function ProgressScreen({ clients, projects, recurring, screen, initialLens, onLensConsumed, weekOffset, setWeekOffset, externalRefreshTick }) {
   // Settimana condivisa con la vista Settimana (stato sollevato in App), così la
   // selezione si mantiene passando da una schermata all'altra.
   const periodOffset = weekOffset;
@@ -102,14 +102,19 @@ export default function ProgressScreen({ clients, projects, recurring, screen, i
     });
   }, [screen, fetchRange.from, fetchRange.to]);
 
-  // Obiettivi e stato delle aree della settimana selezionata.
   const loadTargets = () => window.api.getWeekAreaTargets(currentWeekKey).then(setTargetRows);
   useEffect(() => {
     if (screen !== 'progress') return;
     loadTargets();
-    window.api.getWeekAreaStatuses(currentWeekKey)
-      .then(rows => setAreaStatuses(Object.fromEntries(rows.map(r => [r.areaId, r.status]))));
   }, [screen, currentWeekKey]);
+
+  useEffect(() => {
+    let live = true;
+    window.api.getWeekAreaStatuses(currentWeekKey).then(rows => {
+      if (live) setAreaStatuses(Object.fromEntries(rows.map(r => [r.areaId, r.status])));
+    });
+    return () => { live = false; };
+  }, [currentWeekKey, externalRefreshTick]);
 
   // Taratura del template: le settimane chiuse, dalla più vecchia, e i loro obiettivi salvati.
   const calibWeeks = useMemo(() => Array.from({ length: PERSIST_WINDOW }, (_, i) =>
