@@ -453,6 +453,7 @@ export default function App() {
           {screen === 'progress' && (
             <ProgressScreen clients={clients} projects={projects} recurring={recurring} screen={screen}
               weekOffset={weekOffset} setWeekOffset={setWeekOffset}
+              externalRefreshTick={weekRefreshTick}
               initialLens={andamentoLens} onLensConsumed={() => setAndamentoLens(null)} />
           )}
           {screen === 'billing' && (
@@ -612,9 +613,14 @@ function SidebarFooter({ clients, refreshKey, collapsed, onStatusChange }) {
 
   if (collapsed) return null;
 
-  function setAreaStatus(areaId, status) {
+  async function setAreaStatus(areaId, status) {
+    try {
+      await window.api.saveWeekAreaStatus({ weekKey, areaId, status });
+    } catch (err) {
+      console.error('Stato settimanale dell’area non salvato', err);
+      return;
+    }
     setStatuses(prev => ({ ...prev, [areaId]: status }));
-    window.api.saveWeekAreaStatus({ weekKey, areaId, status });
     onStatusChange?.();
   }
 

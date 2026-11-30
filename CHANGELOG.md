@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Andamento aggiorna la tabella "Per area · obiettivo" appena si cambia lo stato di un'area dalla barra laterale.
+
 ## [0.15.1] - 2026-11-14
 
 ### Fixed
