@@ -42,8 +42,7 @@ function GuideIcon()    { return <svg width="15" height="15" viewBox="0 0 15 15"
 function ListIcon()     { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M3 4h9M3 7.5h9M3 11h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
 function TodoistIcon()   { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="6" stroke="currentColor" strokeWidth="1.4"/><path d="M5 7.5l1.8 1.8L10 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
 function BillingIcon()  { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="1" y="2" width="13" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.4"/><path d="M1 5.5h13" stroke="currentColor" strokeWidth="1.2"/><path d="M4 9h2M9 9h2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
-function CollapseIcon() { return <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M10 4L6 8L10 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
-function ExpandIcon()   { return <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M6 4L10 8L6 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
+function SidebarIcon()  { return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1" y="2" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M6 2v12" stroke="currentColor" strokeWidth="1.4"/></svg>; }
 
 // Accento neutro (REDLINE §1: nav attivo non ha colore di brand, solo forma/peso).
 const ACCENT = 'var(--tb-sidebar-nav-active-text)';
@@ -226,6 +225,10 @@ export default function App() {
 
   const topbarDate = getToday().toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   const isMac = navigator.userAgent.includes('Mac');
+  const sidebarWidth = 200;
+  const topbarHeight = 52;
+  const sidebarToggleSize = 28;
+  const collapsedToggleLeft = isMac ? 78 : 22;
 
   if (loading) {
     return (
@@ -258,7 +261,7 @@ export default function App() {
   }
 
   return (
-    <div style={{ display: 'flex', height: '100vh', fontFamily: "'Open Sans', sans-serif", overflow: 'hidden' }}>
+    <div style={{ position: 'relative', display: 'flex', height: '100vh', fontFamily: "'Open Sans', sans-serif", overflow: 'hidden' }}>
       {quickLogOpen && (
         <QuickLogModal
           projects={projects}
@@ -270,10 +273,8 @@ export default function App() {
       {showHelp && <KeyboardHelp onClose={() => setShowHelp(false)} />}
 
       {/* ── Sidebar ─────────────────────────────────────────────── */}
-      <div style={{
-        // Collapsed = sidebar fully hidden (Todoist-style): the reopen control
-        // lives in the topbar, next to the native macOS traffic lights.
-        width: collapsed ? 0 : 200,
+      <div id="sidebar" inert={collapsed ? '' : undefined} style={{
+        width: collapsed ? 0 : sidebarWidth,
         background: 'var(--tb-sidebar-bg)',
         display: 'flex',
         flexDirection: 'column',
@@ -283,59 +284,13 @@ export default function App() {
         overflow: 'hidden'
       }}>
 
-        {/* Brand (also a draggable macOS title region; interactive children opt out) */}
+        {/* Draggable macOS title region */}
         <div style={{
-          // All longhand — do NOT mix the `padding` shorthand with `paddingTop`:
-          // on toggle React re-applies the shorthand and clobbers paddingTop
-          // (its value is unchanged so it isn't re-set), pulling the logo back
-          // up onto the traffic lights.
-          // macOS: paddingTop clears the native traffic lights with a gap.
-          paddingTop: navigator.userAgent.includes('Mac') ? 40 : 20,
-          paddingBottom: 16,
-          // Align the logo with the nav items (left) and keep the toggle clear
-          // of the right edge. Zero when collapsed so the toggle stays centered.
-          paddingLeft: collapsed ? 0 : 20,
-          paddingRight: collapsed ? 0 : 12,
+          height: topbarHeight,
+          flexShrink: 0,
           borderBottom: '1px solid var(--tb-sidebar-border)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: collapsed ? 'center' : 'space-between',
           WebkitAppRegion: 'drag',
-        }}>
-          {!collapsed && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--tb-brand-icon-bg)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <rect x="1" y="1" width="5" height="5" rx="1" fill="white" opacity="0.9"/>
-                  <rect x="8" y="1" width="5" height="5" rx="1" fill="white" opacity="0.6"/>
-                  <rect x="1" y="8" width="5" height="5" rx="1" fill="white" opacity="0.6"/>
-                  <rect x="8" y="8" width="5" height="5" rx="1" fill="white" opacity="0.9"/>
-                </svg>
-              </div>
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--tb-sidebar-text)', letterSpacing: '-0.01em', lineHeight: 1.1 }}>Timebox</div>
-                <div style={{ fontSize: 11, color: ACCENT, fontWeight: 700, letterSpacing: '0.1em', textTransform: 'uppercase' }}>Capacity</div>
-              </div>
-            </div>
-          )}
-
-          <button onClick={toggleSidebar} style={{
-            background: 'transparent', border: 'none', color: 'var(--tb-sidebar-faint)',
-            cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '6px',
-            borderRadius: 4, transition: 'all 0.2s',
-            flexShrink: 0,
-            WebkitAppRegion: 'no-drag',
-          }} onMouseOver={e => {
-            e.currentTarget.style.background = 'var(--tb-sidebar-border)';
-            e.currentTarget.style.color = 'var(--tb-sidebar-text)';
-          }} onMouseOut={e => {
-            e.currentTarget.style.background = 'transparent';
-            e.currentTarget.style.color = 'var(--tb-sidebar-faint)';
-          }}>
-            {collapsed ? <ExpandIcon /> : <CollapseIcon />}
-          </button>
-        </div>
+        }} />
 
         {/* Nav */}
         <nav style={{ flex: 1, padding: '10px 0' }}>
@@ -377,41 +332,37 @@ export default function App() {
 
         {/* Topbar (also the draggable window title region on macOS) */}
         <div style={{
-          // All longhand — do NOT mix the `padding` shorthand with a changing
-          // `paddingLeft` (same React clobbering issue as the sidebar brand).
+          // Keep the changing paddingLeft separate from the other sides.
           paddingTop: 0,
           paddingBottom: 0,
           paddingRight: 28,
-          // Con la sidebar nascosta i semafori macOS stanno sopra la topbar:
-          // il contenuto (bottone di riapertura + titolo) parte dopo i semafori.
-          paddingLeft: collapsed && isMac ? 84 : 28,
-          height: 52,
+          paddingLeft: collapsed ? collapsedToggleLeft + sidebarToggleSize + 16 : 28,
+          height: topbarHeight,
           borderBottom: '1px solid var(--tb-topbar-border)',
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
           background: 'var(--tb-topbar-bg)', flexShrink: 0,
           WebkitAppRegion: 'drag',
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-            {collapsed && (
-              <button onClick={toggleSidebar} title="Mostra la sidebar (⌘B)" style={{
-                background: 'transparent', border: 'none', color: 'var(--tb-text-muted)',
-                cursor: 'pointer', display: 'flex', alignItems: 'center', padding: '6px',
-                margin: '0 0 0 -6px', borderRadius: 4, transition: 'all 0.2s',
-                WebkitAppRegion: 'no-drag',
-              }} onMouseOver={e => {
-                e.currentTarget.style.background = 'var(--tb-navbtn-hover)';
-                e.currentTarget.style.color = 'var(--tb-topbar-text)';
-              }} onMouseOut={e => {
-                e.currentTarget.style.background = 'transparent';
-                e.currentTarget.style.color = 'var(--tb-text-muted)';
-              }}>
-                <ExpandIcon />
-              </button>
-            )}
-            <h1 style={{ fontSize: 15, fontWeight: 800, color: 'var(--tb-topbar-text)', letterSpacing: '-0.01em' }}>
-              {NAV_ITEMS.find(n => n.id === screen)?.label}
-            </h1>
-          </div>
+          <button type="button" onClick={toggleSidebar} aria-expanded={!collapsed} aria-controls="sidebar"
+            title={`${collapsed ? 'Mostra' : 'Nascondi'} la sidebar (⌘B)`} style={{
+              position: 'absolute', top: (topbarHeight - sidebarToggleSize) / 2,
+              left: collapsed ? collapsedToggleLeft : sidebarWidth - sidebarToggleSize - 12,
+              width: sidebarToggleSize, height: sidebarToggleSize, zIndex: 1,
+              background: 'transparent', border: 'none', color: 'var(--tb-text-muted)',
+              cursor: 'pointer', display: 'grid', placeItems: 'center',
+              borderRadius: 4, transition: 'left 0.2s ease-in-out', WebkitAppRegion: 'no-drag',
+            }} onMouseOver={e => {
+              e.currentTarget.style.background = 'var(--tb-navbtn-hover)';
+              e.currentTarget.style.color = 'var(--tb-topbar-text)';
+            }} onMouseOut={e => {
+              e.currentTarget.style.background = 'transparent';
+              e.currentTarget.style.color = 'var(--tb-text-muted)';
+            }}>
+            <SidebarIcon />
+          </button>
+          <h1 style={{ fontSize: 15, fontWeight: 800, color: 'var(--tb-topbar-text)', letterSpacing: '-0.01em' }}>
+            {NAV_ITEMS.find(n => n.id === screen)?.label}
+          </h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <MobileSwitch />
             <div style={{ fontSize: 11, color: 'var(--tb-text-secondary)', fontWeight: 600 }}>
