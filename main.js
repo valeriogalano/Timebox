@@ -243,7 +243,11 @@ function createWindow() {
     title: 'Timebox',
     // macOS-first: keep native traffic lights, drop the system title bar.
     // The renderer paints its own header/data area and makes it draggable.
-    ...(process.platform === 'darwin' ? { titleBarStyle: 'hiddenInset' } : {}),
+    ...(process.platform === 'darwin' ? {
+      titleBarStyle: 'hiddenInset',
+      // Center the 14 px buttons in the renderer's 52 px top bar.
+      trafficLightPosition: { x: 12, y: 19 },
+    } : {}),
     ...(icon ? { icon } : {}),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
