@@ -124,7 +124,7 @@ TimeBox/
     queries.js      synchronous better-sqlite3 query layer; init(db) must run first
   cli/
     http-server.js  Local HTTP server used by main.js; isolated tests cover it
-    mcp-server.js   Installable zero-dependency MCP server over stdio
+    mcp-server.js   Zero-dependency MCP server over stdio, a single file
     index.js        Developer CLI with direct better-sqlite3 access
     db.js           Opens the developer CLI database
     format.js       Shared formatting and date utilities for CLI commands
@@ -186,7 +186,7 @@ Renderer (React)
 
 `window.api` is available only inside Electron. `index.html` defines a mock `window.api` only when the preload has not already injected one. This mock is for browser preview and test workflows; do not remove it.
 
-Important exposed APIs are in `preload.js`: entity CRUD, entries, week overrides, weekly area status, Todoist sync/cache, database file actions, MCP installation, update status, update checks, and `onDbChanged`.
+Important exposed APIs are in `preload.js`: entity CRUD, entries, week overrides, weekly area status, Todoist sync/cache, database file actions, the MCP server path, update status, update checks, and `onDbChanged`.
 
 ---
 
@@ -201,16 +201,9 @@ The HTTP server runs inside Electron on `127.0.0.1:37373`. It starts in `app.whe
 
 `cli/mcp-server.js` is a self-contained script using only Node built-ins. It never loads `better-sqlite3`: it is copied out of the app as a single file and must run with whatever Node the user has.
 
-### Installable Tools
+### Connecting an Agent
 
-From Settings -> MCP:
-
-- Install MCP server: creates a wrapper in `~/.local/bin/timebox-mcp` on macOS/Linux or `%APPDATA%\Timebox\bin\timebox-mcp.cmd` on Windows.
-- Install Codex MCP config.
-- Install Claude Code MCP config.
-- Install Claude Desktop MCP config on macOS only.
-
-In development, wrappers point at repository files. In packaged builds, they point at files copied through `package.json -> build.extraResources`. Existing macOS `/usr/local/bin` installs are still detected for compatibility, but new installs use per-user paths.
+Settings -> MCP shows the command to register in an MCP client: `node "<path>"`, where the path comes from `getMcpServerPath` in `main.js` (the repository file in development, the copy made by `package.json -> build.extraResources` in packaged builds). The app installs nothing and edits no client's configuration; examples per client are in the README. The `timebox-mcp` wrappers created by versions up to 0.15.1 run the same file, so do not rename or move it.
 
 ### HTTP Endpoints
 
@@ -260,12 +253,6 @@ A second listener, off by default, macOS only. It exists so hours can be logged 
 `cli/mcp-server.js` implements MCP spec `2024-11-05` with JSON-RPC over stdio.
 
 Tools: `today`, `day_summary`, `day_free_capacity`, `todoist_imported_tasks`, `day_mismatches`, `week`, `projects`, `entries`, `areas`, `status`, `log_hours`, `plan_vs_tracked`, `find_area`, `find_project`, `rename_area`, `update_area`, `rename_project`, `update_project`, `move_project`, `create_project`, `delete_project`, `merge_project_entries`, `get_recurring`, `set_recurring_slot`, `get_week_overrides`, `set_week_override`, `clear_week_override`, `week_targets`, `set_week_target`. `week_targets` reads target, Monday target, done, blocks left, gap and warnings per area; `set_week_target` appends a target; `status` lists the gap alerts of the current week. `entries`, `today` and `week` show each entry's id; entries have no slot.
-
-Codex manual configuration:
-
-```bash
-codex mcp add timebox -- timebox-mcp
-```
 
 ---
 

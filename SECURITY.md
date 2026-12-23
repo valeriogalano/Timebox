@@ -47,8 +47,6 @@ Accepted risks:
 Platform notes:
 
 - Timebox is macOS-first, with Windows and Linux packages generated through Electron Builder.
-- The MCP command installer writes into per-user directories (`~/.local/bin` on macOS/Linux and `%APPDATA%\Timebox\bin` on Windows) instead of privileged system paths.
-- Claude Desktop automatic MCP configuration is macOS-only; Windows and Linux users should configure their MCP client manually with the command path shown in Settings.
 
 ## Reporting a Vulnerability
 

@@ -153,7 +153,7 @@ Impostazioni covers:
 
 - Appearance: light, dark, or system theme.
 - Todoist: API token storage, debug logging, and project import.
-- MCP installation for local agents.
+- The command that connects an agent to the MCP server.
 - Database path, selecting an existing `.db`, creating a new database, and saving a database copy.
 - Data reset and demo-data seeding.
 - Update status and update installation in packaged builds.
@@ -282,33 +282,38 @@ curl -X POST http://127.0.0.1:37373/log \
 
 The MCP server is `cli/mcp-server.js`. It speaks JSON-RPC over stdio, requires the Timebox app to be open, and communicates only with the local HTTP API.
 
-Install it from **Settings -> MCP**. The app can install:
-
-- the `timebox-mcp` executable;
-- a Codex MCP config;
-- a Claude Code MCP config;
-- a Claude Desktop MCP config on macOS.
-
-The command goes in a user-writable directory (existing macOS installs in `/usr/local/bin` are still detected):
-
-```text
-macOS/Linux: ~/.local/bin
-Windows:     %APPDATA%\Timebox\bin
-```
-
-Codex and Claude Code are configured with the absolute path to the installed `timebox-mcp` command. Claude Desktop automatic config currently targets the macOS config file; on Windows and Linux, use your client-specific MCP configuration and point it at the installed command path shown in Settings.
-
-Manual Codex configuration:
+Nothing has to be installed besides Node: **Settings -> MCP** shows the command to register in an MCP client. In the packaged macOS app it is:
 
 ```bash
-codex mcp add timebox -- timebox-mcp
+node "/Applications/Timebox.app/Contents/Resources/timebox-mcp"
 ```
 
-Manual Claude Code configuration:
+Codex:
 
 ```bash
-claude mcp add -s user timebox -- timebox-mcp
+codex mcp add timebox -- node "/Applications/Timebox.app/Contents/Resources/timebox-mcp"
 ```
+
+Claude Code:
+
+```bash
+claude mcp add -s user timebox -- node "/Applications/Timebox.app/Contents/Resources/timebox-mcp"
+```
+
+Clients configured with a JSON file, such as Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "timebox": {
+      "command": "node",
+      "args": ["/Applications/Timebox.app/Contents/Resources/timebox-mcp"]
+    }
+  }
+}
+```
+
+If the client does not find `node`, use its absolute path. A `timebox-mcp` command created by an earlier version keeps working.
 
 Exposed tools:
 

@@ -24,10 +24,7 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
   });
   const [updateStatus, setUpdateStatus] = useState(null);
   const [updateBusy, setUpdateBusy] = useState(false);
-  const [mcpCodexInstalled, setMcpCodexInstalled] = useState(false);
-  const [mcpDesktopInstalled, setMcpDesktopInstalled] = useState(false);
-  const [mcpClaudeCodeInstalled, setMcpClaudeCodeInstalled] = useState(false);
-  const [toolInstallInfo, setToolInstallInfo] = useState(null);
+  const [mcpServerPath, setMcpServerPath] = useState('');
 
   function toggleTodoistDebug() {
     setTodoistDebug(prev => {
@@ -47,48 +44,12 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
 
   useEffect(() => {
     window.api.getDbPath().then(p => setDbPath(p || ''));
-    window.api.getToolInstallInfo?.().then(info => setToolInstallInfo(info || null));
+    window.api.getMcpServerPath().then(p => setMcpServerPath(p || ''));
     window.api.getTodoistToken().then(t => setTodoistTokenState(t || ''));
-    window.api.checkMcpCodexInstalled().then(v => setMcpCodexInstalled(!!v));
-    window.api.checkMcpDesktopInstalled().then(v => setMcpDesktopInstalled(!!v));
-    window.api.checkMcpClaudeCodeInstalled().then(v => setMcpClaudeCodeInstalled(!!v));
     window.api.getUpdateStatus?.().then(s => s && setUpdateStatus(s));
     const off = window.api.onUpdateState?.(s => setUpdateStatus(s));
     return () => off?.();
   }, []);
-
-  async function handleInstallMcpCodex() {
-    setBusy(true);
-    const result = await window.api.installMcpCodex();
-    setBusy(false);
-    if (result?.ok) {
-      setMcpCodexInstalled(true);
-    } else {
-      window.alert(`Configurazione Codex non riuscita:\n${result?.error || 'Errore sconosciuto'}`);
-    }
-  }
-
-  async function handleInstallMcpClaudeCode() {
-    setBusy(true);
-    const result = await window.api.installMcpClaudeCode();
-    setBusy(false);
-    if (result?.ok) {
-      setMcpClaudeCodeInstalled(true);
-    } else {
-      window.alert(`Configurazione Claude Code non riuscita:\n${result?.error || 'Errore sconosciuto'}`);
-    }
-  }
-
-  async function handleInstallMcpDesktop() {
-    setBusy(true);
-    const result = await window.api.installMcpDesktop();
-    setBusy(false);
-    if (result?.ok) {
-      setMcpDesktopInstalled(true);
-    } else {
-      window.alert(`Configurazione Claude Desktop non riuscita:\n${result?.error || 'Errore sconosciuto'}`);
-    }
-  }
 
   async function handleSelectDbFile() {
     setBusy(true);
@@ -404,45 +365,10 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
         </div>
       </Section>
       <Section title="MCP">
-        <Row
-          label="Configura Codex"
-          description={
-            mcpCodexInstalled
-              ? 'Timebox MCP configurato in Codex tramite il comando `codex mcp add`'
-              : 'Installa il server MCP e lo registra in Codex tramite `codex mcp add`'
-          }
-          buttonLabel={mcpCodexInstalled ? '✓ Configurato' : 'Configura…'}
-          onClick={handleInstallMcpCodex}
-          disabled={busy || mcpCodexInstalled}
-        />
-        <Row
-          label="Configura Claude Code"
-          description={
-            mcpClaudeCodeInstalled
-              ? 'Timebox MCP configurato in Claude Code tramite il comando `claude mcp add` per l’utente corrente'
-              : 'Installa il server MCP e lo registra in Claude Code tramite `claude mcp add -s user`'
-          }
-          buttonLabel={mcpClaudeCodeInstalled ? '✓ Configurato' : 'Configura…'}
-          onClick={handleInstallMcpClaudeCode}
-          disabled={busy || mcpClaudeCodeInstalled}
-        />
-        <Row
-          label="Configura Claude Desktop"
-          description={
-            mcpDesktopInstalled
-              ? 'Timebox MCP configurato in Claude Desktop (~/Library/Application Support/Claude/claude_desktop_config.json)'
-              : toolInstallInfo?.platform === 'darwin'
-                ? 'Installa il server MCP e lo aggiunge a claude_desktop_config.json per Claude Desktop'
-                : 'Configurazione automatica disponibile solo su macOS; su Windows/Linux usa la configurazione generica'
-          }
-          buttonLabel={mcpDesktopInstalled ? '✓ Configurato' : 'Configura…'}
-          onClick={handleInstallMcpDesktop}
-          disabled={busy || mcpDesktopInstalled || toolInstallInfo?.platform !== 'darwin'}
-        />
         <InfoRow
-          label="Configurazione generica"
-          description={`Per altri agenti o client MCP, registra Timebox come server stdio usando il comando seguente. Se non è nel PATH, aggiungi ${toolInstallInfo?.pathHint || 'la directory di installazione'} al PATH.`}
-          code={toolInstallInfo?.mcpPath || 'timebox-mcp'}
+          label="Collegare un agent"
+          description="Timebox ha un server MCP (stdio): un agent può leggere il piano e le ore, e registrarle. Aggiungi questo comando alla configurazione MCP del tuo agent, con il nome timebox. Servono Node installato e Timebox aperto."
+          code={`node "${mcpServerPath}"`}
         />
       </Section>
       <Section title="Database">
