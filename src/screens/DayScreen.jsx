@@ -86,6 +86,8 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
 
   async function syncFromTodoist() {
     try {
+      // App lasciata aperta oltre mezzanotte: `today` è già ieri, ricaricare passa al giorno nuovo.
+      if (today < fmt(getToday())) { await load(); return; }
       const debug = localStorage.getItem('timebox-todoist-debug') === 'true';
       const result = await window.api.syncTodoist(projects, [today], debug);
       if (result.error === 'no_token') {

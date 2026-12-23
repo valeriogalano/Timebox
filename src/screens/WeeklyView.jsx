@@ -400,7 +400,8 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
   async function refreshTodoist() {
     try {
       const debug = localStorage.getItem('timebox-todoist-debug') === 'true';
-      const dateStrs = todoistRefreshableDays.map(d => d.dateStr);
+      // Ricontrolla la data al clic: con l'app aperta oltre mezzanotte l'elenco contiene ancora ieri.
+      const dateStrs = todoistRefreshableDays.map(d => d.dateStr).filter(d => d >= fmt(getToday()));
       const result = await window.api.syncTodoist(projects, dateStrs, debug);
       if (result.error === 'no_token') {
         alert('Token Todoist non configurato. Vai in Impostazioni → Todoist per inserirlo.');

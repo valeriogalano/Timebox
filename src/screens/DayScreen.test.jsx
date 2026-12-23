@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, waitFor } from '@testing-library/react';
 import DayScreen from './DayScreen.jsx';
 
@@ -41,6 +41,25 @@ describe('DayScreen / Mismatch dopo sync', () => {
 });
 
 describe('DayScreen / Aggiorna', () => {
+  afterEach(() => vi.useRealTimers());
+
+  test('app aperta oltre mezzanotte: il clic passa al giorno nuovo senza toccare ieri', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 23, 0) });
+    mockApi(0);
+    const synced = [];
+    window.api.syncTodoist = (_, dates) => { synced.push(...dates); return Promise.resolve({ byDate: {} }); };
+    window.api.setTodoistCache = () => Promise.resolve();
+    const { findByText, getByText } = render(<DayScreen projects={[]} slotCapacity={{ am: 5, pm: 4, sera: 2 }} />);
+    await findByText('Pulito');
+    vi.setSystemTime(new Date(2026, 11, 23, 8, 0));
+    fireEvent.click(getByText('Aggiorna'));
+    await waitFor(() => expect(getByText('Aggiorna').closest('button')).toBeEnabled());
+    await findByText('Pulito');
+    expect(synced).toEqual([]);
+    fireEvent.click(getByText('Aggiorna'));
+    await waitFor(() => expect(synced).toEqual(['2026-12-23']));
+  });
+
   test('un giorno passato non si aggiorna e i task salvati restano; oggi e domani sì', async () => {
     mockApi(0);
     const synced = [];
