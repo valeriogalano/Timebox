@@ -112,7 +112,7 @@ The primary screen combines planning and tracking:
 
 ### Giorno (day)
 
-The Giorno screen shows one day: the plan by slot and the hours worked (one row per project), plus two diagnostics from the same logic as the MCP tools: planned blocks still missing ready Todoist work, and sync mismatches. It opens on today and can move to other days.
+The Giorno screen shows one day: the plan by slot and the hours worked (one row per project), plus the sync mismatches, from the same logic as the MCP tools. It opens on today and can move to other days.
 
 ### Andamento (progress)
 
@@ -355,7 +355,6 @@ Exposed tools:
 | `today` | Logged hours for a day. |
 | `day_summary` | Daily plan/tracking summary with planned blocks, tracked work, residual capacity, and extra work. |
 | `day_free_capacity` | Daily free-capacity analysis after planned blocks, tracked hours, and imported Todoist tasks. |
-| `day_ready_blocks` | Blocks that still need enough ready Todoist intention, grouped by area/project. |
 | `todoist_imported_tasks` | Imported Todoist tasks for a day, with match status and Timebox mapping. |
 | `day_mismatches` | Operational mismatches between Timebox planning and imported Todoist tasks. |
 | `week` | Weekly summary. |
@@ -393,9 +392,8 @@ These tools are the MCP-oriented daily layer on top of the weekly board and Todo
 | `day_summary` | `{ date? }` | Planned capacity, tracked hours, residual capacity, per-slot block source (`template` or `override`) with the hours of each slot's blocks that tracked work covers, the day's tracked entries, and extra work by area. |
 | `plan_vs_tracked` | `{ from, to? }` | Per day, block slot and area: planned and covered hours. Per day: worked and extra hours. Totals over the range. |
 | `day_free_capacity` | `{ date? }` | Split between capacity still reserved to planned areas and capacity that is truly free after tracked work and imported Todoist tasks. |
-| `day_ready_blocks` | `{ date? }` | AM/PM blocks that still lack enough ready Todoist work, grouped by area and then by Timebox project. |
 | `todoist_imported_tasks` | `{ date? }` | Imported tasks with Todoist project, matched Timebox project, area, slot, due date, estimate, and match status. |
-| `day_mismatches` | `{ date? }` | Unmapped tasks, tasks outside planned areas, tasks over block capacity, and blocks with insufficient ready-task coverage. |
+| `day_mismatches` | `{ date? }` | Unmapped tasks, tasks outside planned areas, tasks over block capacity, and estimates beyond the day's residual capacity. |
 
 All `date` inputs use `YYYY-MM-DD` and default to today when omitted.
 
@@ -416,7 +414,6 @@ All `date` inputs use `YYYY-MM-DD` and default to today when omitted.
 ```text
 day_summary({ "date": "2026-06-17" })
 day_free_capacity({ "date": "2026-06-17" })
-day_ready_blocks({ "date": "2026-06-17" })
 todoist_imported_tasks({ "date": "2026-06-17" })
 day_mismatches({ "date": "2026-06-17" })
 log_hours({ "project": "website", "hours": "2:30", "date": "2026-06-17" })
@@ -426,9 +423,8 @@ log_hours({ "project": "website", "hours": "2:30", "date": "2026-06-17" })
 
 1. Review the plan source and residual capacity with `day_summary`.
 2. Check whether the remaining time is really free or still reserved with `day_free_capacity`.
-3. Inspect missing next actions with `day_ready_blocks`.
-4. Audit imported Todoist data with `todoist_imported_tasks`.
-5. Use `day_mismatches` when tasks do not fit the planned blocks cleanly.
+3. Audit imported Todoist data with `todoist_imported_tasks`.
+4. Use `day_mismatches` when tasks do not fit the planned blocks cleanly.
 
 ---
 

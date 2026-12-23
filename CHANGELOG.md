@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Registro: stile allineato alle altre schermate. Filtri su una riga con i totali a destra, tabella senza righe alternate e con le ore allineate a destra, icone al posto di "Modifica" ed "Elimina".
 - Registro: il filtro progetti mostra solo quelli con ore nel periodo, raggruppati per area, e segnala gli archiviati. Prima li elencava tutti, con le aree mescolate.
 
+### Removed
+- Giorno: il pannello "Blocchi pianificati senza azioni". I blocchi aperti in un'area sono normali, non qualcosa da segnalare; i mismatch veri restano. Con il pannello spariscono lo strumento MCP `day_ready_blocks`, `GET /day-ready-blocks` e i blocchi scoperti in `day_mismatches` e `/day/insights`.
+
 ### Fixed
 - Giorno e Settimana: accanto ad "Aggiorna" c'è anche il giorno dell'ultima sincronizzazione Todoist, se non è di oggi.
 - Andamento aggiorna la tabella "Per area · obiettivo" appena si cambia lo stato di un'area dalla barra laterale.

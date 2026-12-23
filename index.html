@@ -385,30 +385,12 @@
             tasksOutsidePlannedArea: [],
             tasksOverReservedCapacity: [],
           },
-          readyBlocks: {
-            counts: { groups: 1, projectsWithReadyTasks: 1, projectsWithoutReadyTasks: 1 },
-            groups: [{
-              slot: 'pm',
-              areaId: 'c2',
-              area: 'The Blog',
-              blockHours: 2.5,
-              trackedHours: 0,
-              availableHours: 2.5,
-              estimatedHours: 1,
-              missingHours: 1.5,
-              reason: 'insufficient_tasks',
-              projects: [
-                { projectId: 'p3', project: 'Monthly Articles', taskCount: 1, estimatedHours: 1, hasReadyTasks: true, tasks: [] },
-              ],
-            }],
-          },
           mismatches: {
             totals: { plannedCapacity: 6, trackedHours: 3.5, residualCapacity: 2.5, estimatedHours: 4 },
             counts: {
               tasksWithoutTimeboxProject: 1,
               tasksOutsidePlannedArea: 1,
               tasksOverBlockCapacity: 1,
-              blocksWithoutReadyTasks: 1,
               estimatedBeyondResidualCapacity: 1,
             },
             mismatches: {
@@ -421,17 +403,6 @@
               tasksOverBlockCapacity: [
                 { title: 'Refactor modulo export', area: 'GreenTech SA', project: 'Dashboard emissioni', slot: 'pm', estimatedHours: 2, availableBeforeTask: 1, blockHours: 2.5, overflowHours: 1 },
               ],
-              blocksWithoutReadyTasks: [{
-                slot: 'pm',
-                areaId: 'c2',
-                area: 'The Blog',
-                blockHours: 2.5,
-                trackedHours: 0,
-                availableHours: 2.5,
-                estimatedHours: 1,
-                missingHours: 1.5,
-                reason: 'insufficient_tasks',
-              }],
               estimatedBeyondResidualCapacity: { estimatedHours: 4, residualCapacity: 2.5, overflowHours: 1.5 },
             },
           },

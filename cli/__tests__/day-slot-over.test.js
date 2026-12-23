@@ -1,15 +1,13 @@
 'use strict';
 
-// "Blocchi pianificati senza azioni": per il giorno corrente le fasce già finite
+// Capacità riservata senza task: per il giorno corrente le fasce già finite
 // (mattina alle 13, pomeriggio alle 18) non contano. Orologio fisso passato come `now`.
 
 const { test, describe, before } = require('node:test');
 const assert = require('node:assert/strict');
 const { createTestDb } = require('./helpers');
 const { isSlotOver } = require('../../lib/time-slots');
-const { getDayMismatchesData } = require('../commands/day-mismatches');
 const { getDayFreeCapacityData } = require('../commands/day-free-capacity');
-const { getDayReadyBlocksData } = require('../commands/day-ready-blocks');
 const { saveWeekOverride } = require('../../db/queries');
 
 const DATE = '2031-03-04';
@@ -31,7 +29,7 @@ describe('isSlotOver', () => {
   });
 });
 
-describe('blocchi senza azioni e fasce finite', () => {
+describe('capacità riservata e fasce finite', () => {
   before(() => {
     createTestDb();
     saveWeekOverride({ weekKey: WEEK, dayIndex: 1, slot: 'am', blocks: [{ id: 'o-am', clientId: 'c1', hours: 2 }] });
@@ -46,10 +44,8 @@ describe('blocchi senza azioni e fasce finite', () => {
     ['14:00:00', ['pm', 'sera'], 5],
     ['19:00:00', ['sera'], 2],
   ]) {
-    test(`alle ${time} GUI e MCP vedono le stesse fasce`, () => {
+    test(`alle ${time} contano solo le fasce non finite`, () => {
       const now = at(time);
-      assert.deepEqual(slotsOf(getDayMismatchesData(DATE, now).mismatches.blocksWithoutReadyTasks), expected);
-      assert.deepEqual(slotsOf(getDayReadyBlocksData(DATE, now).groups), expected);
       const free = getDayFreeCapacityData(DATE, now);
       assert.deepEqual(slotsOf(free.reservedWithoutTasks), expected);
       assert.equal(free.totals.reservedWithoutTasksHours, hours);
@@ -58,6 +54,6 @@ describe('blocchi senza azioni e fasce finite', () => {
 
   test('un altro giorno non cambia', () => {
     const now = new Date('2031-03-05T20:00:00');
-    assert.equal(getDayMismatchesData(DATE, now).counts.blocksWithoutReadyTasks, 3);
+    assert.equal(getDayFreeCapacityData(DATE, now).reservedWithoutTasks.length, 3);
   });
 });

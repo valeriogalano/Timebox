@@ -99,16 +99,6 @@ const TOOLS = [
     },
   },
   {
-    name: 'day_ready_blocks',
-    description: 'List the operational Timebox blocks of a day (today by default) that still lack enough ready Todoist intention, grouped by area and Timebox project to help turn reserved capacity into next actions.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        date: { type: 'string', description: 'Date in YYYY-MM-DD format (default: today)' },
-      },
-    },
-  },
-  {
     name: 'todoist_imported_tasks',
     description: 'Get Todoist tasks imported into Timebox for a given day, including Todoist project, matched Timebox project, area, slot, estimated duration and match status.',
     inputSchema: {
@@ -120,7 +110,7 @@ const TOOLS = [
   },
   {
     name: 'day_mismatches',
-    description: 'Find operational mismatches for one day between imported Todoist tasks and Timebox planning: unmapped tasks, tasks outside planned areas, capacity overflows, uncovered blocks and estimates beyond residual capacity.',
+    description: 'Find operational mismatches for one day between imported Todoist tasks and Timebox planning: unmapped tasks, tasks outside planned areas, capacity overflows and estimates beyond residual capacity.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -560,44 +550,6 @@ async function callTool(name, args) {
     return lines.join('\n').trimEnd();
   }
 
-  if (name === 'day_ready_blocks') {
-    const qs = args.date ? `?date=${encodeURIComponent(args.date)}` : '';
-    const d = await httpRequest(`/day-ready-blocks${qs}`);
-    const lines = [`Date: ${d.date}`];
-    if (d.syncedAt) lines.push(`Synced: ${d.syncedAt}`);
-
-    if (!d.groups.length) {
-      lines.push('Blocks needing ready Todoist tasks: none');
-      return lines.join('\n');
-    }
-
-    lines.push(`Blocks needing ready Todoist tasks: ${d.groups.length}`);
-    lines.push('');
-
-    for (const group of d.groups) {
-      lines.push(
-        `${group.slot.toUpperCase()} ${group.area}: available ${group.availableHours}h, Todoist estimated ${group.estimatedHours}h, missing ${group.missingHours}h`
-      );
-      if (!group.projects.length) {
-        lines.push('  projects: none');
-        lines.push('');
-        continue;
-      }
-
-      for (const project of group.projects) {
-        if (!project.hasReadyTasks) {
-          lines.push(`  ${project.project}: no ready tasks`);
-          continue;
-        }
-        const taskTitles = project.tasks.map(task => `${task.title} (${task.estimatedHours}h)`).join(', ');
-        lines.push(`  ${project.project}: ${project.taskCount} task(s), ${project.estimatedHours}h${taskTitles ? ` -> ${taskTitles}` : ''}`);
-      }
-      lines.push('');
-    }
-
-    return lines.join('\n').trimEnd();
-  }
-
   if (name === 'todoist_imported_tasks') {
     const qs = args.date ? `?date=${encodeURIComponent(args.date)}` : '';
     const d = await httpRequest(`/todoist-imported${qs}`);
@@ -677,14 +629,6 @@ async function callTool(name, args) {
       lines.push('Tasks over block capacity:');
       for (const task of mismatches.tasksOverBlockCapacity) {
         lines.push(`  ${task.title}: ${task.estimatedHours}h in ${task.slot.toUpperCase()} for ${task.area || '?'}; available ${task.availableBeforeTask}h, overflow ${task.overflowHours}h`);
-      }
-      lines.push('');
-    }
-
-    if (mismatches.blocksWithoutReadyTasks.length) {
-      lines.push('Blocks without enough ready tasks:');
-      for (const block of mismatches.blocksWithoutReadyTasks) {
-        lines.push(`  ${block.slot.toUpperCase()} ${block.area}: available ${block.availableHours}h, Todoist estimated ${block.estimatedHours}h, missing ${block.missingHours}h`);
       }
       lines.push('');
     }

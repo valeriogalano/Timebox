@@ -3,7 +3,7 @@
 const { getDaySummaryData } = require('./day-summary');
 const { getImportedTodoistTasksData } = require('./todoist-imported');
 
-const { SLOTS, normalizeSlot, isSlotOver } = require('../../lib/domain');
+const { SLOTS, normalizeSlot } = require('../../lib/domain');
 
 function roundHours(hours) {
   return Math.round((hours + Number.EPSILON) * 100) / 100;
@@ -21,13 +21,12 @@ function taskLabel(task) {
   return task.title || task.todoistProject || task.id || '(untitled)';
 }
 
-function getDayMismatchesData(date, now = new Date()) {
+function getDayMismatchesData(date) {
   const summary = getDaySummaryData(date);
   const imported = getImportedTodoistTasksData(date);
   const tasks = imported.tasks || [];
   const plannedByAreaSlot = new Map();
   const trackedByAreaSlot = new Map();
-  const taskEstimateByAreaSlot = new Map();
 
   for (const slot of SLOTS) {
     for (const block of summary.slots[slot].plannedBlocks) {
@@ -76,8 +75,6 @@ function getDayMismatchesData(date, now = new Date()) {
     }
 
     const key = areaKey(slot, task.areaId);
-    taskEstimateByAreaSlot.set(key, roundHours((taskEstimateByAreaSlot.get(key) || 0) + hours));
-
     if (!plannedByAreaSlot.has(key)) {
       tasksOutsidePlannedArea.push({
         id: task.id,
@@ -111,27 +108,6 @@ function getDayMismatchesData(date, now = new Date()) {
     remainingByAreaSlot.set(key, roundHours(Math.max(0, availableBeforeTask - hours)));
   }
 
-  const blocksWithoutReadyTasks = [];
-  for (const [key, planned] of plannedByAreaSlot.entries()) {
-    if (isSlotOver(planned.slot, date, now)) continue;
-    const trackedHours = trackedByAreaSlot.get(key) || 0;
-    const availableHours = roundHours(Math.max(0, planned.plannedHours - trackedHours));
-    if (availableHours <= 0) continue;
-    const estimatedHours = taskEstimateByAreaSlot.get(key) || 0;
-    if (estimatedHours >= availableHours) continue;
-    blocksWithoutReadyTasks.push({
-      slot: planned.slot,
-      areaId: planned.areaId,
-      area: planned.area,
-      blockHours: planned.plannedHours,
-      trackedHours,
-      availableHours,
-      estimatedHours,
-      missingHours: roundHours(availableHours - estimatedHours),
-      reason: estimatedHours > 0 ? 'insufficient_tasks' : 'no_tasks',
-    });
-  }
-
   const estimatedHours = roundHours(tasks.reduce((sum, task) => sum + taskHours(task), 0));
   const residualCapacity = summary.residualCapacity || 0;
   const estimatedBeyondResidualCapacity = estimatedHours > residualCapacity
@@ -155,14 +131,12 @@ function getDayMismatchesData(date, now = new Date()) {
       tasksWithoutTimeboxProject: tasksWithoutTimeboxProject.length,
       tasksOutsidePlannedArea: tasksOutsidePlannedArea.length,
       tasksOverBlockCapacity: tasksOverBlockCapacity.length,
-      blocksWithoutReadyTasks: blocksWithoutReadyTasks.length,
       estimatedBeyondResidualCapacity: estimatedBeyondResidualCapacity ? 1 : 0,
     },
     mismatches: {
       tasksWithoutTimeboxProject,
       tasksOutsidePlannedArea,
       tasksOverBlockCapacity,
-      blocksWithoutReadyTasks,
       estimatedBeyondResidualCapacity,
     },
   };

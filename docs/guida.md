@@ -102,7 +102,6 @@ Un giorno alla volta. Risponde a: cosa ho pianificato oggi, cosa ho fatto, cosa 
 
 - **Piano.** I blocchi del giorno per fascia, con la barra di capacità; si trascinano fra le fasce e la modifica è un override per quel giorno. Sotto, "Extra / fuori piano": ore fatte o task Todoist su aree senza blocco.
 - **Ore.** Una riga per progetto: le ore lavorate del giorno, con il selettore Lavorate / Fatturabili e quello Progetti lavorati / Tutti i progetti (⌘⇧H).
-- **Blocchi pianificati senza azioni.** Blocchi che nessun task Todoist copre. Ogni riga è area e fascia; il numero a destra sono le ore scoperte (disponibili meno stimate dai task). Per oggi non compaiono le fasce già finite (Mattina fino alle 13, Pomeriggio fino alle 18).
 - **Mismatch dopo sync.** Task Todoist che non tornano col piano: non mappati (nessun progetto Timebox con quel nome), fuori pianificazione (area senza blocco in quella fascia), oltre blocco (stima più grande delle ore libere del blocco), stime oltre il piano rimasto (le stime del giorno superano il piano che resta, cioè i blocchi meno le ore già fatte).
 - **Aggiorna / Importa completati.** Il primo scarica da Todoist i task del giorno; il secondo porta nel timesheet i task completati.
 
