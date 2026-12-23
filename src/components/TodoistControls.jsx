@@ -16,7 +16,7 @@ export function TodoistControlBar({ children }) {
   );
 }
 
-export function TodoistSyncButton({ onRefresh, lastSyncLabel, title }) {
+export function TodoistSyncButton({ onRefresh, lastSyncLabel, title, disabled = false }) {
   const [busy, setBusy] = useState(false);
 
   async function handleClick() {
@@ -29,15 +29,15 @@ export function TodoistSyncButton({ onRefresh, lastSyncLabel, title }) {
   }
 
   return (
-    <button onClick={handleClick} disabled={busy}
+    <button onClick={handleClick} disabled={busy || disabled}
       title={title}
       style={{
         display: 'flex', alignItems: 'center', gap: 6,
         fontSize: 11, fontWeight: 700, padding: '0 10px', height: 28,
         background: 'transparent', border: 'none', borderLeft: '1px solid var(--tb-border)',
         color: 'var(--tb-text-secondary)',
-        cursor: busy ? 'wait' : 'pointer', fontFamily: "'Open Sans', sans-serif",
-        opacity: busy ? 0.6 : 1, transition: 'opacity 0.15s',
+        cursor: busy ? 'wait' : disabled ? 'default' : 'pointer', fontFamily: "'Open Sans', sans-serif",
+        opacity: busy || disabled ? 0.6 : 1, transition: 'opacity 0.15s',
       }}>
       <svg width="10" height="10" viewBox="0 0 10 10" fill="none"
         style={{ animation: busy ? 'tbspin 0.8s linear infinite' : 'none', flexShrink: 0 }}>

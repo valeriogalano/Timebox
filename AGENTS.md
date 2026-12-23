@@ -484,7 +484,7 @@ Dependency-free inline Markdown renderer used for Todoist task text and, inside 
 6. Task durations are converted to hours and assigned to AM/PM slots.
 7. Results are sorted with `lib/todoist-order.js`, saved in `todoist_cache`, and returned as `{ byDate }`.
 
-The weekly view syncs only today and future dates.
+Settimana and Giorno sync only today and future dates: Todoist returns open tasks only, so syncing a past day would overwrite its cache and drop the completed ones.
 
 ### Missing-from-Todoist Warning
 

@@ -40,6 +40,34 @@ describe('DayScreen / Mismatch dopo sync', () => {
   });
 });
 
+describe('DayScreen / Aggiorna', () => {
+  test('un giorno passato non si aggiorna e i task salvati restano; oggi e domani sì', async () => {
+    mockApi(0);
+    const synced = [];
+    const saved = [];
+    window.api.getTodoistCache = ([dateStr]) => Promise.resolve([{ dateStr, tasks: [], syncedAt: '2026-01-02T08:00:00Z' }]);
+    window.api.syncTodoist = (_, dates) => { synced.push(...dates); return Promise.resolve({ byDate: {} }); };
+    window.api.setTodoistCache = dateStr => { saved.push(dateStr); return Promise.resolve(); };
+    const screen = dayOffset => <DayScreen projects={[]} slotCapacity={{ am: 5, pm: 4, sera: 2 }} dayOffset={dayOffset} />;
+
+    const { findByText, getByText, rerender } = render(screen(-1));
+    await findByText('Pulito');
+    const button = getByText('Aggiorna').closest('button');
+    expect(button).toBeDisabled();
+    expect(button.textContent).not.toBe('Aggiorna');   // l'ora dell'ultimo aggiornamento resta
+    fireEvent.click(button);
+    expect(synced).toEqual([]);
+
+    for (const [i, offset] of [0, 1].entries()) {
+      rerender(screen(offset));
+      await waitFor(() => expect(getByText('Aggiorna').closest('button')).toBeEnabled());
+      fireEvent.click(getByText('Aggiorna'));
+      await waitFor(() => expect(saved).toHaveLength(i + 1));
+    }
+    expect(saved).toEqual(synced);
+  });
+});
+
 describe('DayScreen / Ore', () => {
   const clients = [{ id: 'c1', name: 'Area', color: '#888', billing: 'none' }];
   const projects = [{ id: 'p1', clientId: 'c1', name: 'Progetto' }, { id: 'p2', clientId: 'c1', name: 'Altro' }];

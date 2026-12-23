@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Giorno: "Aggiorna" è disattivato nei giorni passati. Prima sostituiva i task Todoist salvati per quel giorno con i soli ancora aperti, e quelli completati sparivano.
+
 ## [0.16.0] - 2026-12-23
 
 ### Changed

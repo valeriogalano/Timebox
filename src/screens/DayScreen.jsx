@@ -205,7 +205,11 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
           <TodoistSyncButton
             onRefresh={syncFromTodoist}
             lastSyncLabel={syncedAt ? fmtSyncTime(syncedAt) : null}
-            title="Aggiorna i task da Todoist per questo giorno"
+            // Todoist restituisce solo i task aperti: su un giorno passato si perderebbero quelli completati.
+            disabled={!isToday && !isFuture}
+            title={isToday || isFuture
+              ? 'Aggiorna i task da Todoist per questo giorno'
+              : 'I giorni passati non si aggiornano: Todoist darebbe solo i task ancora aperti'}
           />
         </TodoistControlBar>
       </div>
