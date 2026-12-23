@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, waitFor } from '@testing-library/react';
 import DayScreen from './DayScreen.jsx';
 
@@ -37,6 +37,53 @@ describe('DayScreen / Mismatch dopo sync', () => {
     const { findByText, queryByText } = render(<DayScreen projects={[]} slotCapacity={{ am: 5, pm: 4, eve: 2 }} />);
     expect(await findByText('Oltre blocco · 4')).toBeInTheDocument();
     expect(queryByText(/^e (un altro|altri)/)).not.toBeInTheDocument();
+  });
+});
+
+describe('DayScreen / Aggiorna', () => {
+  afterEach(() => vi.useRealTimers());
+
+  test('app aperta oltre mezzanotte: il clic passa al giorno nuovo senza toccare ieri', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 23, 0) });
+    mockApi(0);
+    const synced = [];
+    window.api.syncTodoist = (_, dates) => { synced.push(...dates); return Promise.resolve({ byDate: {} }); };
+    window.api.setTodoistCache = () => Promise.resolve();
+    const { findByText, getByText } = render(<DayScreen projects={[]} slotCapacity={{ am: 5, pm: 4, sera: 2 }} />);
+    await findByText('Pulito');
+    vi.setSystemTime(new Date(2026, 11, 23, 8, 0));
+    fireEvent.click(getByText('Aggiorna'));
+    await waitFor(() => expect(getByText('Aggiorna').closest('button')).toBeEnabled());
+    await findByText('Pulito');
+    expect(synced).toEqual([]);
+    fireEvent.click(getByText('Aggiorna'));
+    await waitFor(() => expect(synced).toEqual(['2026-12-23']));
+  });
+
+  test('un giorno passato non si aggiorna e i task salvati restano; oggi e domani sì', async () => {
+    mockApi(0);
+    const synced = [];
+    const saved = [];
+    window.api.getTodoistCache = ([dateStr]) => Promise.resolve([{ dateStr, tasks: [], syncedAt: '2026-01-02T08:00:00Z' }]);
+    window.api.syncTodoist = (_, dates) => { synced.push(...dates); return Promise.resolve({ byDate: {} }); };
+    window.api.setTodoistCache = dateStr => { saved.push(dateStr); return Promise.resolve(); };
+    const screen = dayOffset => <DayScreen projects={[]} slotCapacity={{ am: 5, pm: 4, sera: 2 }} dayOffset={dayOffset} />;
+
+    const { findByText, getByText, rerender } = render(screen(-1));
+    await findByText('Pulito');
+    const button = getByText('Aggiorna').closest('button');
+    expect(button).toBeDisabled();
+    expect(button.textContent).not.toBe('Aggiorna');   // l'ora dell'ultimo aggiornamento resta
+    fireEvent.click(button);
+    expect(synced).toEqual([]);
+
+    for (const [i, offset] of [0, 1].entries()) {
+      rerender(screen(offset));
+      await waitFor(() => expect(getByText('Aggiorna').closest('button')).toBeEnabled());
+      fireEvent.click(getByText('Aggiorna'));
+      await waitFor(() => expect(saved).toHaveLength(i + 1));
+    }
+    expect(saved).toEqual(synced);
   });
 });
 

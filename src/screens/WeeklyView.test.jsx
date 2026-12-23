@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent, waitFor } from '@testing-library/react';
 import { getToday, getMondayOfWeek, addDays, fmt } from '../utils';
 import WeeklyView from './WeeklyView.jsx';
@@ -129,5 +129,35 @@ describe('WeeklyView / avvisi dei progetti: gli archiviati non ne generano', () 
     const weekly = (await findByText('Limite settimanale superato:')).parentElement;
     expect(weekly).toHaveTextContent('Attivo (6h / 5h)');
     expect(weekly).not.toHaveTextContent('Archiviato');
+  });
+});
+
+describe('WeeklyView / Aggiorna con l\'app aperta oltre mezzanotte', () => {
+  afterEach(() => vi.useRealTimers());
+
+  test('ieri non si sincronizza e non si sovrascrive', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 22, 23, 0) });   // martedì
+    const synced = [];
+    const saved = [];
+    window.api = {
+      getEntries: () => Promise.resolve([]),
+      getWeekOverrides: () => Promise.resolve([]),
+      getWeekAreaStatuses: () => Promise.resolve([]),
+      getTodoistCache: () => Promise.resolve([]),
+      getProjectTotals: () => Promise.resolve({}),
+      getProjectBillableTotals: () => Promise.resolve({}),
+      syncTodoist: (_, dates) => { synced.push(...dates); return Promise.resolve({ byDate: {} }); },
+      setTodoistCache: d => { saved.push(d); return Promise.resolve(); },
+    };
+    const { findByText } = render(
+      <WeeklyView clients={[]} projects={[]} recurring={[]}
+        weekOffset={0} setWeekOffset={() => {}} slotCapacity={{ am: 5, pm: 4, sera: 2 }} />
+    );
+    const button = await findByText('Aggiorna');
+    vi.setSystemTime(new Date(2026, 11, 23, 8, 0));
+    fireEvent.click(button);
+    await waitFor(() => expect(saved).toHaveLength(5));
+    expect(synced[0]).toBe('2026-12-23');
+    expect(saved).toEqual(synced);
   });
 });
