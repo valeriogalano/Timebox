@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Il selettore del periodo sta nella barra in alto, accanto al titolo, ed è lo stesso in Settimana, Giorno, Andamento e Rendiconto: frecce e "Oggi" restano fermi, "Oggi" è sempre visibile e le date hanno un solo formato (`21–27 dicembre 2026`).
+- Rendiconto: anche Mese / Trimestre / Date sta nella barra in alto; "Date" è il vecchio "Personalizzato".
+- Registro: i filtri hanno lo stesso stile dei campi data di Rendiconto.
+
 ### Fixed
 - Andamento aggiorna la tabella "Per area · obiettivo" appena si cambia lo stato di un'area dalla barra laterale.
 - La barra laterale si apre e si chiude con un solo pulsante, allineato ai controlli della finestra su macOS. Rimossi il logo, il nome Timebox e la scritta «CAPACITY».

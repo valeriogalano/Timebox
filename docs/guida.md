@@ -94,11 +94,11 @@ Le ore lavorate si registrano senza fascia: c'è una registrazione per progetto 
 
 ## Schermate
 
-L'ordine è quello della sidebar. ⌘1…⌘9 aprono le prime nove; Q apre il QuickLog, dove si scrive `Acme +1h` per aggiungere ore a un progetto; ? mostra le scorciatoie.
+L'ordine è quello della sidebar. ⌘1…⌘9 aprono le prime nove; Q apre il QuickLog, dove si scrive `Acme +1h` per aggiungere ore a un progetto; ? mostra le scorciatoie. In Settimana, Giorno, Andamento e Rendiconto il periodo si sceglie nella barra in alto, accanto al titolo: ‹ › per spostarsi, "Oggi" per tornare a quello corrente.
 
 ### Giorno
 
-Un giorno alla volta (‹ › per spostarsi, "Oggi" per tornare). Risponde a: cosa ho pianificato oggi, cosa ho fatto, cosa non torna con Todoist.
+Un giorno alla volta. Risponde a: cosa ho pianificato oggi, cosa ho fatto, cosa non torna con Todoist.
 
 - **Piano.** I blocchi del giorno per fascia, con la barra di capacità; si trascinano fra le fasce e la modifica è un override per quel giorno. Sotto, "Extra / fuori piano": ore fatte o task Todoist su aree senza blocco.
 - **Ore.** Una riga per progetto: le ore lavorate del giorno, con il selettore Lavorate / Fatturabili e quello Progetti lavorati / Tutti i progetti (⌘⇧H).
@@ -110,7 +110,7 @@ Un giorno alla volta (‹ › per spostarsi, "Oggi" per tornare). Risponde a: co
 
 La griglia della settimana: pianificare e registrare nello stesso posto. Risponde a: cosa è previsto ogni giorno, quanto ho fatto e dove devo intervenire.
 
-- **Barra in alto.** Navigazione fra settimane, badge "Δ template" e "Ripristina template" (solo se la settimana ha override), sincronizzazione Todoist per oggi e i giorni futuri, importazione dei completati. A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
+- **Prima riga.** Sincronizzazione Todoist per oggi e i giorni futuri, importazione dei completati, badge "Δ template" e "Ripristina template" (solo se la settimana ha override). A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
 - **Controlli.** Pianificazione Completa / Compatta / Nascosta (⌘⇧P), Progetti lavorati / Tutti i progetti (⌘⇧H), Ore lavorate / fatturabili (⌘⇧V).
 - **Riepilogo settimana / area.** Per area, fatto su piano, richiudibile.
 - **Pianificato.** I blocchi per giorno e fascia: si aggiungono, si cambiano, si trascinano. Il weekend si pianifica come gli altri giorni. Sotto, la riga Extra e la riga Bilancio: ore fatte dentro le aree pianificate sul piano del giorno, con "+N extra" per le ore fuori piano e "+N" tratteggiato per la pianificazione sopra il template.
@@ -118,7 +118,7 @@ La griglia della settimana: pianificare e registrare nello stesso posto. Rispond
 
 ### Andamento
 
-Il confronto fra quello che era previsto e quello che è successo, in tre lenti. Le frecce cambiano la settimana (condivisa con Settimana).
+Il confronto fra quello che era previsto e quello che è successo, in tre lenti. La settimana scelta è condivisa con Settimana.
 
 - **Settimana.** Dove arrivo a fine settimana e se sto nei limiti.
   - *Carico della settimana*: ore fatte sull'obiettivo totale, con blocchi rimasti e scarto totali.
@@ -145,7 +145,7 @@ Tutte le registrazioni di un intervallo (da inizio mese a oggi, all'apertura), f
 
 ### Rendiconto
 
-Le ore da fatturare, per mese, trimestre o intervallo. In testa Da fatturare, Fatturate e Fatturabili totali (con il valore in euro dove c'è una tariffa); sotto, un blocco per area a ore con i progetti e le registrazioni. Si segna fatturata una riga o tutte insieme; "Rimuovi fatturazione" le rimette da fatturare. Le aree a compenso fisso compaiono solo come riga di riepilogo.
+Le ore da fatturare, per mese, trimestre o fra due date (Mese / Trimestre / Date nella barra in alto). In testa Da fatturare, Fatturate e Fatturabili totali (con il valore in euro dove c'è una tariffa); sotto, un blocco per area a ore con i progetti e le registrazioni. Si segna fatturata una riga o tutte insieme; "Rimuovi fatturazione" le rimette da fatturare. Le aree a compenso fisso compaiono solo come riga di riepilogo.
 
 ### Import Todoist
 

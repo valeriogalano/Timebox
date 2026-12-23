@@ -127,3 +127,49 @@
     transparent 2px 5px
   );
 }
+
+/* Selettore di periodo nella barra in alto (components/TopbarPeriod.jsx). */
+.tb-period-nav {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 1px solid var(--tb-navbtn-border);
+  border-radius: 7px;
+  background: var(--tb-navbtn-bg);
+  overflow: hidden;
+  -webkit-app-region: no-drag;
+}
+.tb-period-nav > button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--tb-navbtn-text);
+  font: 700 14px/1 'Open Sans', sans-serif;
+  cursor: pointer;
+}
+.tb-period-nav > .tb-period-today {
+  padding: 0 10px;
+  font-size: 11px;
+  border: solid var(--tb-navbtn-border);
+  border-width: 0 1px;
+}
+.tb-period-nav > button:hover:not(:disabled) { background: var(--tb-navbtn-hover); }
+.tb-period-nav > button:disabled { color: var(--tb-text-faint); font-weight: 400; cursor: default; }
+.tb-period-nav > button:focus-visible { outline-offset: -2px; }
+/* Il posto del periodo nella barra. */
+.tb-topbar-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* A finestra stretta il periodo ha la precedenza sulla data di oggi. */
+@media (max-width: 1100px) {
+  .tb-topbar-date { display: none; }
+  .tb-topbar-slot { gap: 8px; }
+  .tb-topbar-slot .tb-seg > button { padding: 5px 6px; }
+  .tb-topbar-slot input[type="date"] { width: 108px; }
+}
+/* Senza, nel tema scuro l’icona del calendario resta nera su fondo scuro. */
+[data-theme="dark"] input[type="date"] { color-scheme: dark; }

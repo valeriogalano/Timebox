@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getToday, fmt, fmtH, parseHHMM, effBillable, isHourly, billingOnSave } from '../utils';
+import { dateInputStyle } from '../components/TopbarPeriod';
 
 // "mer 7 ott 2026", come nel resto dell'app. L'anno resta: il Registro copre intervalli lunghi.
 const dateLabel = dateStr => new Date(`${dateStr}T00:00:00`)
@@ -302,19 +303,9 @@ const labelStyle = {
   fontSize: 12, fontWeight: 600, color: 'var(--tb-text-secondary)',
 };
 
-const inputStyle = {
-  fontSize: 12, padding: '5px 8px', borderRadius: 5,
-  border: '1px solid var(--tb-border)',
-  background: 'var(--tb-main-bg)', color: 'var(--tb-text-primary)',
-  outline: 'none',
-};
+const inputStyle = dateInputStyle;
 
-const selectStyle = {
-  fontSize: 12, padding: '4px 6px', borderRadius: 5,
-  border: '1px solid var(--tb-border)',
-  background: 'var(--tb-main-bg)', color: 'var(--tb-text-primary)',
-  outline: 'none', maxWidth: 200,
-};
+const selectStyle = { ...dateInputStyle, maxWidth: 200 };
 
 const thStyle = {
   padding: '8px 12px', textAlign: 'left', fontSize: 11,

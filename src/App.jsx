@@ -4,6 +4,7 @@ import { planQuickLogAdd } from './dayPlanning';
 import QuickLogModal from './components/QuickLogModal';
 import Glyph from './components/Glyph';
 import MobileSwitch from './components/MobileSwitch';
+import { TopbarSlotContext } from './components/TopbarPeriod';
 import AreaStatusGlyph from './components/AreaStatusGlyph';
 import DayScreen from './screens/DayScreen';
 import WeeklyView, { AreaStatusPanel, withAreaStatus } from './screens/WeeklyView';
@@ -62,6 +63,7 @@ export default function App() {
     try { return localStorage.getItem('timebox-sidebar-collapsed') === 'true'; } catch { return false; }
   });
   const [quickLogOpen, setQuickLogOpen] = useState(false);
+  const [topbarSlot, setTopbarSlot] = useState(null);
   const [showHelp, setShowHelp] = useState(false);
   const [autoFocusProject, setAutoFocusProject] = useState(null);
   const [andamentoLens, setAndamentoLens] = useState(null); // deep-link: apre Andamento su una lente
@@ -339,7 +341,7 @@ export default function App() {
           paddingLeft: collapsed ? collapsedToggleLeft + sidebarToggleSize + 16 : 28,
           height: topbarHeight,
           borderBottom: '1px solid var(--tb-topbar-border)',
-          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          display: 'flex', alignItems: 'center', gap: 12,
           background: 'var(--tb-topbar-bg)', flexShrink: 0,
           WebkitAppRegion: 'drag',
         }}>
@@ -363,9 +365,11 @@ export default function App() {
           <h1 style={{ fontSize: 15, fontWeight: 800, color: 'var(--tb-topbar-text)', letterSpacing: '-0.01em' }}>
             {NAV_ITEMS.find(n => n.id === screen)?.label}
           </h1>
+          {/* Qui le schermate con un periodo mettono il loro selettore (TopbarSlot). */}
+          <div ref={setTopbarSlot} className="tb-topbar-slot" />
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <MobileSwitch />
-            <div style={{ fontSize: 11, color: 'var(--tb-text-secondary)', fontWeight: 600 }}>
+            <div className="tb-topbar-date" style={{ fontSize: 11, color: 'var(--tb-text-secondary)', fontWeight: 600, whiteSpace: 'nowrap' }}>
               {topbarDate}
             </div>
             <button onClick={() => setShowHelp(true)} title="Scorciatoie e glifi (?)" style={{
@@ -379,6 +383,7 @@ export default function App() {
         </div>
 
         {/* Content */}
+        <TopbarSlotContext.Provider value={topbarSlot}>
         <div style={{ flex: 1, overflowY: 'auto', padding: '24px 28px' }}>
           {screen === 'day' && (
             <DayScreen
@@ -437,6 +442,7 @@ export default function App() {
             />
           )}
         </div>
+        </TopbarSlotContext.Provider>
       </div>
     </div>
   );

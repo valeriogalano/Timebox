@@ -3,11 +3,26 @@ import assert from 'node:assert/strict';
 import {
   getMondayOfWeek, addDays, fmt, fmtH, parseHHMM,
   effBillable, billingOnSave, isHourly, normalizeSlot, slotForDate, budgetAlertLevel, getToday, SLOTS,
+  fmtDayRange, fmtMonthRange,
 } from '../utils.js';
 import {
   DEFAULT_MINUTES_THRESHOLD, normalizeMinutesThreshold,
   getMinutesThreshold, setMinutesThreshold,
 } from '../hours-threshold.js';
+
+describe('etichette dei periodi', () => {
+  const day = s => new Date(`${s}T00:00:00`);
+  // Alcune versioni di ICU mettono uno spazio sottile attorno al trattino.
+  const range = (from, to) => fmtDayRange(day(from), day(to)).replace(/\s/g, ' ');
+  test('mese e anno compaiono una volta sola se coincidono, i giorni senza zero iniziale', () => {
+    assert.equal(range('2026-12-21', '2026-12-27'), '21–27 dicembre 2026');
+    assert.equal(range('2026-09-28', '2026-10-04'), '28 settembre – 4 ottobre 2026');
+    assert.equal(range('2026-12-28', '2027-01-03'), '28 dicembre 2026 – 3 gennaio 2027');
+  });
+  test('un trimestre si legge dai mesi', () => {
+    assert.equal(fmtMonthRange(day('2026-10-01'), day('2026-12-01')), 'ott–dic 2026');
+  });
+});
 
 describe('getMondayOfWeek', () => {
   test('returns the same week Monday for a mid-week date', () => {

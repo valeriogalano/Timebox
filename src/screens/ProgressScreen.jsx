@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { doneCutoff, isDone } from '../week-done';
 import { billableTotals, hourlyRate } from '../billable-totals';
-import { getToday, MONTHS_IT, getMondayOfWeek, addDays, fmt, fmtH, parseHHMM, effBillable, isHourly, SLOTS } from '../utils';
+import { getToday, MONTHS_IT, getMondayOfWeek, addDays, fmt, fmtH, fmtDayRange, parseHHMM, effBillable, isHourly, SLOTS } from '../utils';
 import { getEffectiveBlocks } from '../dayPlanning';
 import { forecastTodayIndex, forecastUsage } from '../week-forecast';
 import { areaGaps, gapWithinTolerance, referenceHoursByArea, templateHoursByArea, targetWarnings, weekTargets } from '../area-targets';
@@ -12,6 +12,7 @@ import { capRunway, runwaySummary, statusFor, templateActionLabel, templateCalib
 import OverCapacityBar from '../components/OverCapacityBar';
 import Glyph from '../components/Glyph';
 import HelpDot from '../components/HelpDot';
+import { TopbarSlot, PeriodNav } from '../components/TopbarPeriod';
 
 // Redesign: nessun colore di stato. L'identità è solo l'area (client.color).
 // over/under/in-line si leggono per posizione/glyph, non per verde/arancio/rosso.
@@ -41,17 +42,6 @@ function weekRange(offset) {
   return { start, end, startStr: fmt(start), endStr: fmt(end) };
 }
 
-function periodLabel(offset) {
-  const { start, end } = weekRange(offset);
-  const sm = start.getDate();
-  const em = end.getDate();
-  const startMonth = MONTHS_IT[start.getMonth()].slice(0, 3);
-  const endMonth   = MONTHS_IT[end.getMonth()].slice(0, 3);
-  if (start.getMonth() === end.getMonth()) {
-    return `${sm} – ${em} ${endMonth} ${end.getFullYear()}`;
-  }
-  return `${sm} ${startMonth} – ${em} ${endMonth} ${end.getFullYear()}`;
-}
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function ProgressScreen({ clients, projects, recurring, screen, initialLens, onLensConsumed, weekOffset, setWeekOffset, externalRefreshTick }) {
@@ -413,8 +403,6 @@ export default function ProgressScreen({ clients, projects, recurring, screen, i
     return rows.sort((a, b) => (RUNWAY_ORDER.indexOf(a.band) - RUNWAY_ORDER.indexOf(b.band)) || (b.ratio - a.ratio));
   }, [clients, projects, recurring, totalUsage, entries, periodOffset]);
 
-  const label   = periodLabel(periodOffset);
-  const isToday = periodOffset === 0;
 
   // Un progetto archiviato è storia: il suo budget non è più una decisione da prendere.
   // Stessa regola della lente "In prospettiva" (vedi capRows).
@@ -441,24 +429,17 @@ export default function ProgressScreen({ clients, projects, recurring, screen, i
       .filter(Boolean),
   ];
 
+  const { start: weekStart, end: weekEnd } = weekRange(periodOffset);
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 24 }}>
 
-      {/* Period header + lens tabs */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <NavBtn onClick={() => setPeriodOffset(o => o - 1)}>‹</NavBtn>
-          <div style={{
-            fontSize: 15, fontWeight: 800, color: 'var(--tb-text-primary)',
-            minWidth: 200, textAlign: 'center',
-          }}>
-            {label}
-          </div>
-          <NavBtn onClick={() => setPeriodOffset(o => o + 1)}>›</NavBtn>
-          {!isToday && (
-            <NavBtn small onClick={() => setPeriodOffset(0)}>Oggi</NavBtn>
-          )}
-        </div>
+      <TopbarSlot>
+        <PeriodNav label={fmtDayRange(weekStart, weekEnd)} offset={periodOffset} setOffset={setPeriodOffset} />
+      </TopbarSlot>
+
+      {/* Lens tabs */}
+      <div style={{ display: 'flex' }}>
         <div className="tb-seg">
           {[
             { key: 'settimana', label: 'Settimana', help: 'Quante ore mancano all\'obiettivo di ogni area, e se sto nei limiti.\n\nScarto = obiettivo − fatto − blocchi rimasti.\nBlocchi rimasti = per oggi il piano meno le ore già fatte (mai sotto zero), per i giorni successivi il loro piano, weekend compreso.\n\nCarico: ore fatte sull\'obiettivo totale, con blocchi rimasti e scarto.\nFatturabile a consumo: ricavo delle ore fatturabili, e quello previsto completando il piano.\nPer area: obiettivo, fatto, blocchi rimasti e scarto.\nLimiti della settimana: i tetti settimanali di aree e progetti, con ⚠ quando fatto + blocchi rimasti li supera.\n\nI budget totali stanno in In prospettiva.\n\nVedi Guida → Scarto.' },
@@ -981,18 +962,6 @@ function CardLabel({ children, inline, help }) {
   );
 }
 
-function NavBtn({ children, onClick, small }) {
-  return (
-    <button onClick={onClick} style={{
-      width: small ? 'auto' : 30, height: 30, borderRadius: 6,
-      background: 'var(--tb-navbtn-bg)', border: '1px solid var(--tb-navbtn-border)',
-      color: 'var(--tb-navbtn-text)', fontSize: small ? 11 : 14, fontWeight: 700, cursor: 'pointer',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: "'Open Sans',sans-serif",
-      padding: small ? '0 10px' : 0,
-    }}>{children}</button>
-  );
-}
 
 function CapacityBar({ done, capacity }) {
   return <OverCapacityBar value={done} cap={capacity} height={10} style={{ marginTop: 14 }} />;
