@@ -153,7 +153,7 @@ Impostazioni covers:
 
 - Appearance: light, dark, or system theme.
 - Todoist: API token storage, debug logging, and project import.
-- The command that connects an agent to the MCP server.
+- The configuration that connects an agent to the MCP server.
 - Database path, selecting an existing `.db`, creating a new database, and saving a database copy.
 - Data reset and demo-data seeding.
 - Update status and update installation in packaged builds.
@@ -282,7 +282,7 @@ curl -X POST http://127.0.0.1:37373/log \
 
 The MCP server is `cli/mcp-server.js`. It speaks JSON-RPC over stdio, requires the Timebox app to be open, and communicates only with the local HTTP API.
 
-Nothing has to be installed besides Node: **Settings -> MCP** shows the command to register in an MCP client. In the packaged macOS app it is:
+Nothing has to be installed besides Node: **Settings -> MCP** shows the JSON to paste in an MCP client's configuration file. The client starts the server with this command (packaged macOS app):
 
 ```bash
 node "/Applications/Timebox.app/Contents/Resources/timebox-mcp"

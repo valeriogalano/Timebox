@@ -367,8 +367,8 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
       <Section title="MCP">
         <InfoRow
           label="Collegare un agent"
-          description="Timebox ha un server MCP (stdio): un agent può leggere il piano e le ore, e registrarle. Aggiungi questo comando alla configurazione MCP del tuo agent, con il nome timebox. Servono Node installato e Timebox aperto."
-          code={`node "${mcpServerPath}"`}
+          description="Con l'MCP un agent può leggere il piano e le ore, e registrarle. Incolla questo testo nel file di configurazione MCP del tuo agent: il server lo avvia lui. Servono Node installato e Timebox aperto."
+          code={JSON.stringify({ mcpServers: { timebox: { command: 'node', args: [mcpServerPath] } } }, null, 2)}
         />
       </Section>
       <Section title="Database">
@@ -669,6 +669,7 @@ function InfoRow({ label, description, code }) {
         padding: '8px 10px',
         fontFamily: 'monospace',
         wordBreak: 'break-all',
+        whiteSpace: 'pre-wrap',
       }}>
         {code}
       </div>

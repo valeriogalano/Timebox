@@ -200,7 +200,7 @@ The HTTP server runs inside Electron on `127.0.0.1:37373`. It starts in `app.whe
 
 ### Connecting an Agent
 
-Settings -> MCP shows the command to register in an MCP client: `node "<path>"`, where the path comes from `getMcpServerPath` in `main.js` (the repository file in development, the copy made by `package.json -> build.extraResources` in packaged builds). The app installs nothing and edits no client's configuration; examples per client are in the README. The `timebox-mcp` wrappers created by versions up to 0.15.1 run the same file, so do not rename or move it.
+Settings -> MCP shows the JSON to paste in an MCP client's configuration. It runs `node "<path>"`, where the path comes from `getMcpServerPath` in `main.js` (the repository file in development, the copy made by `package.json -> build.extraResources` in packaged builds). The app installs nothing and edits no client's configuration; examples per client are in the README. The `timebox-mcp` wrappers created by versions up to 0.15.1 run the same file, so do not rename or move it.
 
 ### HTTP Endpoints
 

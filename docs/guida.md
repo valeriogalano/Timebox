@@ -151,7 +151,7 @@ Il template: una griglia giorno per fascia dove si aggiungono, spostano, duplica
 - **Aspetto**: tema chiaro, scuro o del sistema.
 - **Pianificazione**: capacità per slot e soglia ore/minuti (un numero nudo sopra la soglia, di partenza 9, è letto come minuti; `1:30` è sempre esplicito).
 - **Todoist**: token, cifrato nel sistema; importazione dei progetti, con l'elenco dei progetti Timebox che non esistono più in Todoist.
-- **MCP**: il comando con cui collegare un agent a Timebox. Si aggiunge alla configurazione MCP dell'agent; servono Node installato e Timebox aperto.
+- **MCP**: il testo da incollare nella configurazione di un agent per collegarlo a Timebox. Servono Node installato e Timebox aperto.
 - **Database**: file in uso, scelta di un altro file, nuovo database.
 - **Dati**: dati di prova e cancellazione totale.
 - **Aggiornamenti**: stato e installazione.

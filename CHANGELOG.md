@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Giorno: il pannello "Blocchi pianificati senza azioni". I blocchi aperti in un'area sono normali, non qualcosa da segnalare; i mismatch veri restano. Con il pannello spariscono lo strumento MCP `day_ready_blocks`, `GET /day-ready-blocks` e i blocchi scoperti in `day_mismatches` e `/day/insights`.
 - La CLI: il comando installabile `timebox` con il suo pulsante nelle Impostazioni, e quella per sviluppatori nel repository (`cli/index.js`). Restano il server MCP e l'API HTTP. Un comando `timebox` già installato non funziona più e si può cancellare.
 - L'import dei task completati da Todoist: la schermata Import Todoist e i pulsanti "Importa completati" in Giorno e Settimana. Le ore già importate restano nelle registrazioni e la tabella resta nel database. Dalla sesta in poi le scorciatoie delle schermate scalano di uno: ⌘6 è Aree, ⌘9 è la Guida.
-- Impostazioni → MCP: i pulsanti che configuravano Codex, Claude Code e Claude Desktop. Al loro posto c'è il comando da aggiungere al proprio agent. Le configurazioni già fatte continuano a funzionare.
+- Impostazioni → MCP: i pulsanti che configuravano Codex, Claude Code e Claude Desktop. Al loro posto c'è il testo da incollare nella configurazione del proprio agent. Le configurazioni già fatte continuano a funzionare.
 
 ### Fixed
 - Giorno e Settimana: accanto ad "Aggiorna" c'è anche il giorno dell'ultima sincronizzazione Todoist, se non è di oggi.
