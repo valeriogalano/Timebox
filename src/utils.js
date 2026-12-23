@@ -129,3 +129,11 @@ export function budgetAlertLevel(pct) {
   if (pct >= 0.5) return 1;
   return 0;
 }
+
+// Ora dell'ultima sincronizzazione Todoist; con il giorno se non è di oggi, o
+// un dato di ieri sembrerebbe fresco.
+export function fmtSyncTime(iso, now = new Date()) {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  return fmt(date) === fmt(now) ? time : `${date.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} ${time}`;
+}

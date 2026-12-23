@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getToday, DAY_SHORT, addDays, getMondayOfWeek, fmt, fmtH, fmtDayRange, parseHHMM, effBillable, isHourly, SLOTS, SLOT_META, budgetAlertLevel } from '../utils';
+import { getToday, DAY_SHORT, addDays, getMondayOfWeek, fmt, fmtH, fmtDayRange, fmtSyncTime, parseHHMM, effBillable, isHourly, SLOTS, SLOT_META, budgetAlertLevel } from '../utils';
 import { sumByProject, usageMaps, usageOf, fmtUsage, loadProjectTotals, projectsOverCap } from '../cap-usage';
 import { doneCutoff, weekDoneTotals } from '../week-done';
 import PlanningCell from '../components/PlanningCell';
@@ -396,9 +396,7 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
     const t = todoistSync[d.dateStr];
     return t && (!acc || t > acc) ? t : acc;
   }, null);
-  const todoistLastSyncLabel = todoistLastSync
-    ? new Date(todoistLastSync).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
-    : null;
+  const todoistLastSyncLabel = todoistLastSync ? fmtSyncTime(todoistLastSync) : null;
 
   async function refreshTodoist() {
     try {

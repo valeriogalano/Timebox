@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Registro: il filtro progetti mostra solo quelli con ore nel periodo, raggruppati per area, e segnala gli archiviati. Prima li elencava tutti, con le aree mescolate.
 
 ### Fixed
+- Giorno e Settimana: accanto ad "Aggiorna" c'è anche il giorno dell'ultima sincronizzazione Todoist, se non è di oggi.
 - Andamento aggiorna la tabella "Per area · obiettivo" appena si cambia lo stato di un'area dalla barra laterale.
 - La barra laterale si apre e si chiude con un solo pulsante, allineato ai controlli della finestra su macOS. Rimossi il logo, il nome Timebox e la scritta «CAPACITY».
 

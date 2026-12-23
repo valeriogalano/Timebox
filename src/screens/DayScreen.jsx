@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { fmt, fmtH, getToday, addDays, getMondayOfWeek, SLOTS, SLOT_META, SLOT_LABELS, effBillable, isHourly } from '../utils';
+import { fmt, fmtH, fmtSyncTime, getToday, addDays, getMondayOfWeek, SLOTS, SLOT_META, SLOT_LABELS, effBillable, isHourly } from '../utils';
 import { computeDayPlanning, mergeProjectDayEntries, getEffectiveBlocks, planDayEntrySave } from '../dayPlanning';
 import { sumByProject, usageMaps, loadProjectTotals } from '../cap-usage';
 import PlanningCell from '../components/PlanningCell';
@@ -208,7 +208,7 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
         <TodoistControlBar>
           <TodoistSyncButton
             onRefresh={syncFromTodoist}
-            lastSyncLabel={syncedAt ? new Date(syncedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null}
+            lastSyncLabel={syncedAt ? fmtSyncTime(syncedAt) : null}
             title="Aggiorna i task da Todoist per questo giorno"
           />
           <TodoistImportButton dates={[today]} projects={projects} onOpen={setTodoistImportDialog} />

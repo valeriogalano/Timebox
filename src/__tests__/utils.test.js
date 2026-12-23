@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   getMondayOfWeek, addDays, fmt, fmtH, parseHHMM,
   effBillable, billingOnSave, isHourly, normalizeSlot, slotForDate, budgetAlertLevel, getToday, SLOTS,
-  fmtDayRange, fmtMonthRange,
+  fmtDayRange, fmtMonthRange, fmtSyncTime,
 } from '../utils.js';
 import {
   DEFAULT_MINUTES_THRESHOLD, normalizeMinutesThreshold,
@@ -222,3 +222,8 @@ describe('getToday', () => {
   });
 });
 
+test('fmtSyncTime adds the day when the sync is not from today', () => {
+  const now = new Date(2026, 11, 23, 8, 0);
+  assert.equal(fmtSyncTime(new Date(2026, 11, 23, 7, 5).toISOString(), now), '07:05');
+  assert.equal(fmtSyncTime(new Date(2026, 11, 22, 9, 10).toISOString(), now), '22/12 09:10');
+});
