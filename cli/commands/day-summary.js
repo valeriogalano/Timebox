@@ -8,8 +8,9 @@ const {
   getWeekOverrides,
   getWeekAreaStatusMap,
 } = require('../../db/queries');
-const { fmt, getMondayOfWeek, effBillable, isHourly } = require('../format');
-const { SLOTS, fillPlannedBlocks } = require('../../lib/domain');
+const {
+  fmt, getMondayOfWeek, effBillable, isHourly, SLOTS, fillPlannedBlocks,
+} = require('../../lib/domain');
 
 function getEffectiveBlocks(recurring, overrideMap, weekKey, dayIndex, slot) {
   const dayOverride = overrideMap[weekKey]?.[dayIndex];

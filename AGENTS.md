@@ -38,8 +38,8 @@ npx c8 --reporter=text-summary node --test cli/__tests__/*.test.js src/__tests__
 npm run coverage:components
 ```
 
-As of November 2026 the Node half is at about 97% of lines (88% of branches) and the
-UI half at about 51% of statements, 54% of branches and 51% of functions. Those UI
+As of December 2026 the Node half is at about 99% of lines (93% of branches) and the
+UI half at about 65% of statements, 67% of branches and 64% of functions. Those UI
 figures are the ones Vitest 5 reports: it maps V8 coverage through the AST. When the move was made,
 the same code and tests read 44%, 74% and 41% under Vitest 2 and 32%, 33% and 30%
 under Vitest 5, so numbers taken before the move are not comparable with the ones
@@ -124,10 +124,7 @@ TimeBox/
     queries.js      synchronous better-sqlite3 query layer; init(db) must run first
   cli/
     http-server.js  Local HTTP server used by main.js; isolated tests cover it
-    mcp-server.js   Installable zero-dependency MCP server over stdio
-    index.js        Developer CLI with direct better-sqlite3 access
-    db.js           Opens the developer CLI database
-    format.js       Shared formatting and date utilities for CLI commands
+    mcp-server.js   Zero-dependency MCP server over stdio, a single file
     commands/
       day-insights.js
       today.js
@@ -186,7 +183,7 @@ Renderer (React)
 
 `window.api` is available only inside Electron. `index.html` defines a mock `window.api` only when the preload has not already injected one. This mock is for browser preview and test workflows; do not remove it.
 
-Important exposed APIs are in `preload.js`: entity CRUD, entries, week overrides, weekly area status, Todoist sync/cache, database file actions, MCP installation, update status, update checks, and `onDbChanged`.
+Important exposed APIs are in `preload.js`: entity CRUD, entries, week overrides, weekly area status, Todoist sync/cache, database file actions, the MCP server path, update status, update checks, and `onDbChanged`.
 
 ---
 
@@ -201,16 +198,9 @@ The HTTP server runs inside Electron on `127.0.0.1:37373`. It starts in `app.whe
 
 `cli/mcp-server.js` is a self-contained script using only Node built-ins. It never loads `better-sqlite3`: it is copied out of the app as a single file and must run with whatever Node the user has.
 
-### Installable Tools
+### Connecting an Agent
 
-From Settings -> MCP:
-
-- Install MCP server: creates a wrapper in `~/.local/bin/timebox-mcp` on macOS/Linux or `%APPDATA%\Timebox\bin\timebox-mcp.cmd` on Windows.
-- Install Codex MCP config.
-- Install Claude Code MCP config.
-- Install Claude Desktop MCP config on macOS only.
-
-In development, wrappers point at repository files. In packaged builds, they point at files copied through `package.json -> build.extraResources`. Existing macOS `/usr/local/bin` installs are still detected for compatibility, but new installs use per-user paths.
+Settings -> MCP shows the JSON to paste in an MCP client's configuration. It runs `node "<path>"`, where the path comes from `getMcpServerPath` in `main.js` (the repository file in development, the copy made by `package.json -> build.extraResources` in packaged builds). The app installs nothing and edits no client's configuration; examples per client are in the README. The `timebox-mcp` wrappers created by versions up to 0.15.1 run the same file, so do not rename or move it.
 
 ### HTTP Endpoints
 
@@ -261,12 +251,6 @@ A second listener, off by default, macOS only. It exists so hours can be logged 
 
 Tools: `today`, `day_summary`, `day_free_capacity`, `todoist_imported_tasks`, `day_mismatches`, `week`, `projects`, `entries`, `areas`, `status`, `log_hours`, `plan_vs_tracked`, `find_area`, `find_project`, `rename_area`, `update_area`, `rename_project`, `update_project`, `move_project`, `create_project`, `delete_project`, `merge_project_entries`, `get_recurring`, `set_recurring_slot`, `get_week_overrides`, `set_week_override`, `clear_week_override`, `week_targets`, `set_week_target`. `week_targets` reads target, Monday target, done, blocks left, gap and warnings per area; `set_week_target` appends a target; `status` lists the gap alerts of the current week. `entries`, `today` and `week` show each entry's id; entries have no slot.
 
-Codex manual configuration:
-
-```bash
-codex mcp add timebox -- timebox-mcp
-```
-
 ---
 
 ## SQLite Schema
@@ -285,7 +269,7 @@ todoist_cache  (dateStr, tasksJson, syncedAt)
 
 Startup runs migrations from `db/schema.js`, enables WAL mode, and uses exclusive locking to reduce iCloud Drive conflicts.
 
-**Backup before migrations.** At every start, `initDb` first copies an existing database with `VACUUM INTO` (`backupBeforeMigrations` in `db/schema.js`) to `backups/<name>-<UTC timestamp>.db` in the folder of the database file, and keeps the last 3 copies of that file. In-memory databases and a file with no tables yet (a new one) are skipped. If the copy fails, `initDb` throws and no migration runs; `main.js` shows it in the "Impossibile aprire il database" dialog and quits. The `ALTER TABLE ... ADD COLUMN` migrations ignore only "duplicate column name"; any other error stops the start. Any failed migration closes the database before the error is rethrown: on Windows an open file cannot be deleted, and the exclusive lock would block the next open. To restore: quit Timebox, then copy the chosen file from `backups/` over the database file (the path is in `config.json`, see below) and delete the `-wal` and `-shm` files next to it. The developer CLI (`cli/db.js`) opens the database with `{ backup: false }`, so it takes no copy and does not rotate the app's; run from the repo with newer code than the installed app on the real database, it migrates that database with no backup.
+**Backup before migrations.** At every start, `initDb` first copies an existing database with `VACUUM INTO` (`backupBeforeMigrations` in `db/schema.js`) to `backups/<name>-<UTC timestamp>.db` in the folder of the database file, and keeps the last 3 copies of that file. In-memory databases and a file with no tables yet (a new one) are skipped. If the copy fails, `initDb` throws and no migration runs; `main.js` shows it in the "Impossibile aprire il database" dialog and quits. The `ALTER TABLE ... ADD COLUMN` migrations ignore only "duplicate column name"; any other error stops the start. Any failed migration closes the database before the error is rethrown: on Windows an open file cannot be deleted, and the exclusive lock would block the next open. To restore: quit Timebox, then copy the chosen file from `backups/` over the database file (the path is in `config.json`, see below) and delete the `-wal` and `-shm` files next to it.
 
 There are three database paths, and confusing them is easy — the first launch resolves one of them and then records it, so from the second launch on only `config.json` matters:
 
@@ -344,7 +328,7 @@ Editing the weekly view must not mutate the `recurring` table.
 
 Logged hours have no slot. There is one entry per project and day (unique index `idx_entries_project_date` on `entries(projectId, date)`); slots (AM, PM, Sera) belong to planned blocks only (`recurring`, `week_overrides`), which also give Todoist tasks their time of day.
 
-- **Where hours are written.** Settimana (the day cell), Giorno → Ore (one row per project), Registro, quick log (the Q key, `Acme +1h`), the iPhone page, and `log_hours` / `POST /log`. All of them read and write the project's single entry for that day: `planDayEntrySave` (`src/dayPlanning.js`, twin in `lib/domain.js`) for the screens and the phone, `logHours` for the CLI and MCP.
+- **Where hours are written.** Settimana (the day cell), Giorno → Ore (one row per project), Registro, quick log (the Q key, `Acme +1h`), the iPhone page, and `log_hours` / `POST /log`. All of them read and write the project's single entry for that day: `planDayEntrySave` (`src/dayPlanning.js`, twin in `lib/domain.js`) for the screens and the phone, `logHours` for the API and MCP.
 - **Moving an entry onto a day the project already has.** `saveEntry` (`db/queries.js`) merges the two, like `mergeProjectEntries`: hours summed, billable hours summed as effective values (`mergeBillable`), billed only if both were (`mergeBilled`). This happens when the date or the project of an entry is changed in Registro.
 - **Block filling** is how logged hours relate to slots: `fillPlannedBlocks` (`src/dayPlanning.js`, twin in `lib/domain.js`) spreads an area's hours for the day over its blocks in slot order. `slotLogged` in `computeDayPlanning`, `slots[slot].trackedByArea` and `trackedHours` in `getDaySummaryData`, `coveredHours` in `plan_vs_tracked`, remaining capacity, extra blocks and the `day_*` diagnostics all come from that fill. It says how much of the plan is covered, not when the work happened.
 - **The migration** (`mergeSameDayEntries` in `db/schema.js`, run by `initDb` at every start). Entries of the same project on the same day are merged into the oldest row: hours summed, billable hours summed as effective values (`billableHours ?? hours`) and stored as `null` when the sum equals the hours, billed only if all were. Then `idx_entries_project_date_slot` is dropped and `idx_entries_project_date` created, and the `slotsTrackedSince` setting is deleted. When there is something to merge, the database is first copied next to its file as `<name>-before-entry-merge-<UTC timestamp>.db` with `VACUUM INTO` (a consistent copy that includes the `-wal` content; better-sqlite3's `db.backup()` is asynchronous and `initDb` is not); if the copy fails, nothing is merged. A merged database has no duplicates, so later starts neither copy nor change anything.
@@ -382,7 +366,7 @@ There is one entry per `projectId + date`; the database enforces this with a uni
 
 Every cap (area limit, project budget, project weekly limit) is measured on two counts: worked hours (`entries.hours`) and billable hours (`billableHours`, falling back to worked). They can only differ in areas with `billing === 'hourly'`; elsewhere billable hours are ignored. `capUsage` returns both counts plus `worst` (the higher one) and `kind` (`'lavorate'`, `'fatt.'`, or `null` when they coincide). Thresholds, bars and alerts always use `worst`, and any number shown while the counts differ carries its label — a bare number means worked hours.
 
-The logic lives in `src/cap-usage.js` for the renderer and in `capUsage` in `lib/domain.js` for the CLI; the two copies must stay in step. All-time totals come from `getProjectTotals` (worked) and `getProjectBillableTotals` (billable), loaded together by `loadProjectTotals()`. Do not compare a cap against `e.hours` or `projectTotals` directly: go through `usageMaps`. An area's usage is computed by summing each count over its projects first and picking the worse afterwards, not by summing the projects' worst values.
+The logic lives in `src/cap-usage.js` for the renderer and in `capUsage` in `lib/domain.js` for the API and MCP; the two copies must stay in step. All-time totals come from `getProjectTotals` (worked) and `getProjectBillableTotals` (billable), loaded together by `loadProjectTotals()`. Do not compare a cap against `e.hours` or `projectTotals` directly: go through `usageMaps`. An area's usage is computed by summing each count over its projects first and picking the worse afterwards, not by summing the projects' worst values.
 
 In UI text, tracked hours are "ore lavorate" (never "ore reali") and billable hours are "ore fatturabili", abbreviated "fatt.".
 
@@ -393,7 +377,7 @@ Each area has a weekly target: how many hours it should get that week. Andamento
 - **Storage is append-only.** `week_area_targets (id, weekKey, areaId, hours, createdAt)`: every change adds a row (`addWeekAreaTarget`; writing the current value again adds nothing). The first row of the week is the **Monday target**, the last one the **final target**. With no rows both are the area's **reference hours**: for the current and future weeks the template (the sum of its `recurring` blocks, weekend included, read from the current template); for a past week the **frozen plan of that week** (its effective blocks, `week_overrides` snapshot over the template), because today's template may have changed since. `referenceHoursByArea` picks one or the other and is what both Andamento and `cli/commands/targets.js` pass to `weekTargets`. The gap is measured on the final target, so an urgent change of plan does not read as drift; the Monday target feeds the template calibration (next section). **The first row is always the Monday one.** When the first row of an area in a week is saved after the Monday (`today > weekKey`), `targetRowsToAdd` (`src/area-targets.js`, twin in `lib/domain.js`) first adds a row dated Monday (`createdAt = <weekKey>T00:00:00.000Z`) with the reference hours, then the new value; if the new value equals the reference only the Monday row is written. `saveWeekTarget` (`cli/commands/targets.js`) computes the reference from `getWeekTargetsData` and is what the IPC handler and `POST /targets` call; `addWeekAreaTarget` alone (no `referenceHours`) stores just the value, as before. Weeks that have not started yet get no Monday row. Rows written before this rule are not rewritten.
 - **The formula.** `gap = target − done − blocks left`. Blocks left: for today `max(0, plan today − done today)`, for the following days their whole plan, weekend included; none for past days. Done counts entries up to today (an entry dated in the future is not done yet). Positive gap = hours still missing, negative = hours beyond the target.
 - **State, never gestures.** The numbers depend only on target, entries and effective blocks (template + overrides), never on how the board was edited: moving a block leaves the gap unchanged, compensating closes it, and removing today's block after logging hours on it leaves those hours as missing (the old per-area verdict, Previsto against plan, flipped to "over" there).
-- **Where the logic lives.** `src/area-targets.js` (`templateHoursByArea`, `referenceHoursByArea`, `weekTargets`, `areaGaps`, `targetWarnings`), CommonJS twin in `lib/domain.js`; the two must stay in step and are tested together in `src/__tests__/area-targets.test.js`. The CLI side is `cli/commands/targets.js` (`getWeekTargetsData`, `weekTargetAlerts`), used by `GET /targets`, `status` and the MCP tools.
+- **Where the logic lives.** `src/area-targets.js` (`templateHoursByArea`, `referenceHoursByArea`, `weekTargets`, `areaGaps`, `targetWarnings`), CommonJS twin in `lib/domain.js`; the two must stay in step and are tested together in `src/__tests__/area-targets.test.js`. The API side is `cli/commands/targets.js` (`getWeekTargetsData`, `weekTargetAlerts`), used by `GET /targets`, `status` and the MCP tools.
 - **Warnings, not blocks.** A target above the area's weekly limit, and a target above zero on an area whose effective status that week is `closed`. Area status stays a manual label otherwise: no calculation uses it.
 - **Tolerance.** A gap within `TOL_HOURS` (0.5h) or `TOL_PCT` (10%) of the target, whichever is larger, is "in pari": the GUI writes it so and `status` does not list the area. Both go through `gapWithinTolerance`; the constants live in `src/progress-insights.js` (the Andamento verdicts) with their CommonJS twin in `lib/domain.js`.
 - **The load card** (*Carico della settimana*) shows done hours against the total target, with total blocks left and total gap. The total sums the areas, so opposite gaps cancel out; the per-area table is where decisions are made.
@@ -548,7 +532,7 @@ The screens are large and barely covered by tests (`WeeklyView.jsx` is over 1500
 1. Put the logic in a plain module under `src/` with no React and no `window.api` (see `src/cap-usage.js`, `src/progress-insights.js`, `src/dayPlanning.js`), and cover it with a `node --test` suite in `src/__tests__/`.
 2. Before writing it, grep for the same condition or calculation elsewhere: other screens, `cli/commands/`, `lib/domain.js`. If it is repeated, every copy moves to the shared module in the same change, not only the one the task names.
 3. The screen keeps only loading, state and rendering, and calls the module.
-4. When the CLI needs the same rule, its CommonJS twin goes in `lib/domain.js`, with a comment in each copy pointing at the other.
+4. When the API or the MCP needs the same rule, its CommonJS twin goes in `lib/domain.js`, with a comment in each copy pointing at the other.
 
 Do this only for the logic the change actually touches. A feature is not a licence to restructure the rest of the file.
 
@@ -559,7 +543,7 @@ Do this only for the logic the change actually touches. A feature is not a licen
 3. Add or update IPC handlers in `main.js` only if the existing channel does not carry the field.
 4. Update `preload.js` only for new channels.
 5. Update the browser mock in `index.html`.
-6. Add or adjust tests when behavior changes in CLI, HTTP, MCP, or shared query logic.
+6. Add or adjust tests when behavior changes in HTTP, MCP, or shared query logic.
 
 ### New Screen
 
@@ -584,7 +568,6 @@ Do this only for the logic the change actually touches. A feature is not a licen
 - `billableHours` is optional. `null` means billable time equals tracked time for billable areas.
 - Only areas with `billing === 'hourly'` bill hours. The € badge, the billable-hours override and the billed state apply there only; a `fixed` area has a fee but no hours to invoice. Use `isHourly(client)` (`src/utils.js`, twin in `lib/domain.js`) instead of testing `billing !== 'none'`. Outside hourly areas those fields are hidden, never erased: saving an entry keeps the stored `billableHours` and `billed` (`billingOnSave` in `src/utils.js`), so they come back intact if the area becomes hourly again and an already-billed entry does not reappear as unbilled.
 - The MCP server requires the app to be open.
-- The developer CLI in `cli/index.js` uses `better-sqlite3` directly, on the same prebuilt binary as the app.
 - Text is never smaller than 11px. Glyphs drawn as icons (`HelpDot`'s "?", `◇`, the SVG arrows and status dots) are exempt.
 - An area's color is for borders, dots and bars. Text in the area's color goes through `areaText(color)` (`src/area-colors.js`), which mixes it with the theme's text color: the raw color fails as text for the light ones (yellow, lavender).
 - `crypto.randomUUID()` is available in Electron and modern Node; do not add `uuid`.

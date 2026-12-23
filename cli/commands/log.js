@@ -2,8 +2,7 @@
 
 const { randomUUID } = require('crypto');
 const { getProjects, getClients, getEntries, saveEntry, deleteEntry } = require('../../db/queries');
-const { parseHoursStrict, isDateString } = require('../../lib/domain');
-const { isHourly } = require('../format');
+const { parseHoursStrict, isDateString, isHourly } = require('../../lib/domain');
 
 const MAX_DAY_HOURS = 24;
 

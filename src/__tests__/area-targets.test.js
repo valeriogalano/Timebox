@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import * as esm from '../area-targets.js';
 import { TOL_HOURS, TOL_PCT } from '../progress-insights.js';
 
-// Gemello CommonJS usato da CLI e MCP: deve dare gli stessi risultati.
+// Gemello CommonJS usato da API e MCP: deve dare gli stessi risultati.
 const cjs = createRequire(import.meta.url)('../../lib/domain.js');
 
 const week = (pairs) => {

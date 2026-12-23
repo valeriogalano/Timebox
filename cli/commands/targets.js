@@ -4,9 +4,8 @@ const {
   getEntries, getProjects, getClients, getRecurring, getWeekOverrides,
   getWeekAreaStatusMap, getWeekAreaTargets, addWeekAreaTarget,
 } = require('../../db/queries');
-const { fmt, addDays } = require('../format');
 const {
-  SLOTS, forecastTodayIndex, referenceHoursByArea, weekTargets, areaGaps, targetWarnings, gapWithinTolerance,
+  fmt, addDays, SLOTS, forecastTodayIndex, referenceHoursByArea, weekTargets, areaGaps, targetWarnings, gapWithinTolerance,
 } = require('../../lib/domain');
 const { getEffectiveBlocks, buildOverrideMap } = require('./day-summary');
 
@@ -71,7 +70,7 @@ function getWeekTargetsData(weekKey, today) {
   };
 }
 
-// Testo di un avviso su obiettivo o scarto, per status, CLI e MCP.
+// Testo di un avviso su obiettivo o scarto, per status, API e MCP.
 function gapLabel(a) {
   const g = a.gap;
   const what = g > 0 ? `${round(g)}h missing` : `${round(-g)}h over target`;
