@@ -2,7 +2,7 @@
 // Divergono solo nelle aree a ore; altrove il fatturabile non ha significato e vale il
 // lavorato. L'avviso segue il conteggio messo peggio (`worst`); `kind` dice quale dei due
 // è ('lavorate' | 'fatt.'), ed è null quando coincidono e non c'è niente da distinguere.
-// Gemello CommonJS per la CLI: capUsage in lib/domain.js.
+// Gemello CommonJS per API e MCP: capUsage in lib/domain.js.
 import { effBillable, fmtH, isHourly } from './utils.js';
 
 export function capUsage(worked = 0, billable = worked, hourly = false) {
@@ -42,7 +42,7 @@ const NONE = capUsage();
 export const usageOf = (map, id) => (map || {})[id] ?? NONE;
 
 // Progetti attivi oltre un tetto (`budgetHours` o `weeklyHours`). Un progetto archiviato è
-// chiuso: il suo budget è storia e non genera avvisi. Stessa regola nella CLI (cli/commands/status.js).
+// chiuso: il suo budget è storia e non genera avvisi. Stessa regola nell'API (cli/commands/status.js).
 export const projectsOverCap = (projects, usageMap, field) =>
   projects.filter(p => !p.archived && p[field] > 0 && usageOf(usageMap, p.id).worst > p[field]);
 

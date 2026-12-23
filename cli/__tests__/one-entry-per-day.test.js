@@ -154,7 +154,7 @@ describe('getPlanVsTrackedData', () => {
 });
 
 describe('an entry whose project no longer exists', () => {
-  // The CLI and MCP show it as area "?" (and count it) instead of failing.
+  // The API and MCP show it as area "?" (and count it) instead of failing.
   const { getTodayData } = require('../commands/today');
   const { getWeekData } = require('../commands/week');
   const { getDaySummaryData } = require('../commands/day-summary');

@@ -17,7 +17,7 @@ const { getStatusData }   = require('./commands/status');
 const { getWeekTargetsData, weekTargetAlerts, saveWeekTarget } = require('./commands/targets');
 const { logHours }        = require('./commands/log');
 const { getPlanVsTrackedData, MAX_DAYS } = require('./commands/plan-vs-tracked');
-const { fmt, getToday }   = require('./format');
+const { fmt, getToday }   = require('../lib/domain');
 const {
   getClients, saveClient,
   getProjects, saveProject, deleteProject,

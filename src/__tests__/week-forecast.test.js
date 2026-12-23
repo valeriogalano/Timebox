@@ -5,7 +5,7 @@ import * as esm from '../week-forecast.js';
 import { forecastUsage, weeklyLimitsAtRisk } from '../week-forecast.js';
 import { capUsage } from '../cap-usage.js';
 
-// Gemello CommonJS usato da CLI e MCP: deve dare gli stessi risultati.
+// Gemello CommonJS usato da API e MCP: deve dare gli stessi risultati.
 const cjs = createRequire(import.meta.url)('../../lib/domain.js');
 
 const empty = () => Array.from({ length: 7 }, () => ({}));

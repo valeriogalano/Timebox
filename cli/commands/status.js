@@ -1,8 +1,9 @@
 'use strict';
 
 const { getEntries, getProjects, getClients, getProjectTotals, getProjectBillableTotals } = require('../../db/queries');
-const { getMondayOfWeek, addDays, fmt, effBillable, isHourly, capUsage, fmtH } = require('../format');
-const { weeklyLimitsAtRisk } = require('../../lib/domain');
+const {
+  getMondayOfWeek, addDays, fmt, effBillable, isHourly, capUsage, fmtH, weeklyLimitsAtRisk,
+} = require('../../lib/domain');
 const { getWeekTargetsData, weekTargetAlerts } = require('./targets');
 
 const ALERT_THRESHOLD = 0.8;

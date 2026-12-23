@@ -1,7 +1,7 @@
 'use strict';
 
 const { getEntries, getProjects, getClients } = require('../../db/queries');
-const { effBillable, isHourly } = require('../format');
+const { effBillable, isHourly } = require('../../lib/domain');
 
 // Le registrazioni di un giorno, una per progetto, ognuna con il suo id.
 function getTodayData(date) {

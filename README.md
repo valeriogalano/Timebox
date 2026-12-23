@@ -422,7 +422,6 @@ Local commits do not build or publish anything. The CI workflow runs on pull req
 
 - `window.api` exists only in Electron and is exposed by `preload.js`.
 - `index.html` includes a browser-only mock `window.api` for quick Vite previews and browser-based tests. Do not remove it.
-- `cli/index.js` is the developer CLI that accesses SQLite directly through `better-sqlite3`.
 - `cli/mcp-server.js` uses only built-in Node modules and the HTTP bridge, so it runs as a single file outside the app.
 - `npm test` runs the `node --test` suites and then the component tests with Vitest. No rebuild is needed before or after.
 

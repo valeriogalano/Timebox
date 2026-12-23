@@ -1,7 +1,7 @@
 'use strict';
 
 const { getEntries, getProjects, getClients, getWeekAreaStatusMap } = require('../../db/queries');
-const { getMondayOfWeek, addDays, fmt, effBillable, isHourly } = require('../format');
+const { getMondayOfWeek, addDays, fmt, effBillable, isHourly } = require('../../lib/domain');
 
 function getWeekData(today, offset = 0) {
   const monday = getMondayOfWeek(today);

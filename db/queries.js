@@ -32,7 +32,7 @@ function saveClient(client) {
 
 // week_overrides keeps its blocks as JSON, with no foreign key to the area:
 // without this the blocks of a deleted area stayed in every override, hidden
-// by the UI and shown as area "?" (and counted) by the CLI and MCP. A slot left
+// by the UI and shown as area "?" (and counted) by the API and MCP. A slot left
 // without blocks stays an explicit empty override: the area was what filled it.
 function removeAreaFromOverrides(areaId) {
   const rows = db.prepare('SELECT id, blocksJson FROM week_overrides').all();

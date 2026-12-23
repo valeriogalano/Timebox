@@ -1,4 +1,4 @@
-// The renderer (ESM, src/) and the CLI/MCP (CommonJS, lib/domain.js) keep twin
+// The renderer (ESM, src/) and the API/MCP (CommonJS, lib/domain.js) keep twin
 // copies of the same rules. AGENTS.md asks for them to stay in step, but nothing
 // checked it: this suite feeds both copies the same cases and wants the same
 // answers. A rule changed in one copy only now fails here.
@@ -128,10 +128,10 @@ describe('src/ and lib/domain.js give the same answers', () => {
   ]);
 });
 
-// The CLI/MCP parser (parseHoursStrict) reads the same forms as the renderer.
+// The API/MCP parser (parseHoursStrict) reads the same forms as the renderer.
 // One difference is deliberate: a bare number above the minutes threshold ("90")
 // is minutes in the UI and hours for an agent, where it is then out of range.
-test('hours parser: the CLI reads the forms the renderer reads', () => {
+test('hours parser: the API reads the forms the renderer reads', () => {
   for (const text of ['', '2', '2.5', '2,5', '2:30', '1h 30m', '2h', '45m', '9']) {
     assert.equal(cjs.parseHoursStrict(text), parseHHMM(text, 9), text);
   }

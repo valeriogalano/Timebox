@@ -9,7 +9,7 @@
 // blocchi sono stati modificati: spostare un blocco non cambia lo scarto, compensare lo
 // chiude, togliere il blocco di oggi dopo averci lavorato lascia le ore mancanti in vista.
 // Scarto positivo = ore che mancano; negativo = ore oltre l'obiettivo.
-// Gemello CommonJS per CLI e MCP in lib/domain.js: stesse funzioni, stessi risultati.
+// Gemello CommonJS per API e MCP in lib/domain.js: stesse funzioni, stessi risultati.
 import { TOL_HOURS, TOL_PCT } from './progress-insights.js';
 
 // Sotto questa soglia due numeri di ore sono uguali (arrotondamento), per gli avvisi
