@@ -313,7 +313,7 @@ Clients configured with a JSON file, such as Claude Desktop:
 }
 ```
 
-If the client does not find `node`, use its absolute path. A `timebox-mcp` command created by an earlier version keeps working.
+If the client does not find `node`, use its absolute path. With the Linux AppImage the path changes at every launch: copy the `timebox-mcp` file to a permanent folder and use that path. A `timebox-mcp` command created by an earlier version keeps working.
 
 Exposed tools:
 
