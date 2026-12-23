@@ -51,17 +51,17 @@ function removeAreaFromOverrides(areaId) {
 // the rule that holds for every path.
 class HasEntriesError extends Error {}
 
-function assertNoEntries(projectIds, what) {
+function assertNoEntries(projectIds, what, remedy) {
   const withEntries = projectIds.filter(projectId => hasProjectEntries(projectId));
   if (withEntries.length > 0) {
-    throw new HasEntriesError(`${what} has logged entries: archive it or move its hours first`);
+    throw new HasEntriesError(`${what} has logged entries: ${remedy} first`);
   }
 }
 
 function deleteClient(id) {
   db.transaction(() => {
     const projectIds = db.prepare('SELECT id FROM projects WHERE clientId=?').all(id).map(row => row.id);
-    assertNoEntries(projectIds, `Area ${id}`);
+    assertNoEntries(projectIds, `Area ${id}`, 'move its projects to another area');
     const deleteEntries = db.prepare('DELETE FROM entries WHERE projectId=?');
     const deleteImports = db.prepare('DELETE FROM todoist_imports WHERE projectId=?');
     for (const projectId of projectIds) {
@@ -99,7 +99,7 @@ function saveProject(project) {
 
 function deleteProject(id) {
   db.transaction(() => {
-    assertNoEntries([id], `Project ${id}`);
+    assertNoEntries([id], `Project ${id}`, 'archive it or move its hours');
     db.prepare('DELETE FROM entries WHERE projectId=?').run(id);
     db.prepare('DELETE FROM todoist_imports WHERE projectId=?').run(id);
     db.prepare('DELETE FROM projects WHERE id=?').run(id);

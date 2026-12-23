@@ -178,8 +178,9 @@ export default function AreasScreen({ clients, projects, setClients, setProjects
     const withHours = projectsWithHours(areaProjects, workedTotals);
     if (withHours.length > 0) {
       window.alert(
-        `L'area "${area?.name}" ha progetti con ore registrate (${withHours.map(p => p.name).join(', ')}): ` +
-        'eliminandola le perderesti. Archivia i progetti, oppure sposta le loro ore, prima di eliminarla.'
+        `L'area "${area?.name}" ha progetti con ore registrate (${withHours.map(p => p.archived ? `${p.name} (archiviato)` : p.name).join(', ')}): ` +
+        'eliminandola le perderesti. Prima sposta questi progetti in un\'altra area: archiviarli non basta.' +
+        (withHours.some(p => p.archived) ? ' Gli archiviati si vedono con "Mostra archiviati".' : '')
       );
       return;
     }

@@ -100,7 +100,7 @@ L'ordine è quello della sidebar. ⌘1…⌘9 le aprono; Q apre il QuickLog, dov
 
 La griglia della settimana: pianificare e registrare nello stesso posto. Risponde a: cosa è previsto ogni giorno, quanto ho fatto e dove devo intervenire.
 
-- **Prima riga.** Sincronizzazione Todoist per oggi e i giorni futuri, badge "Δ template" e "Ripristina template" (solo se la settimana ha override). A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
+- **Prima riga.** Sincronizzazione Todoist per oggi e i giorni futuri, con l'ora dell'aggiornamento più vecchio fra quei giorni (nessuna ora se un giorno non è mai stato aggiornato), badge "Δ template" e "Ripristina template" (solo se la settimana ha override). A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
 - **Controlli.** Pianificazione Completa / Compatta / Nascosta (⌘⇧P), Progetti lavorati / Tutti i progetti (⌘⇧H), Ore lavorate / fatturabili (⌘⇧V).
 - **Riepilogo settimana / area.** Per area, fatto su piano, richiudibile.
 - **Pianificato.** I blocchi per giorno e fascia: si aggiungono, si cambiano, si trascinano. Il weekend si pianifica come gli altri giorni. Sotto, la riga Extra e la riga Bilancio: ore fatte dentro le aree pianificate sul piano del giorno, con "+N extra" per le ore fuori piano e "+N" tratteggiato per la pianificazione sopra il template.
@@ -140,7 +140,7 @@ Tutte le registrazioni di un intervallo (da inizio mese a oggi, all'apertura), f
 
 ### Aree
 
-Aree e progetti. Per area: nome, colore, stato di default, limite ore (cadenza Nessuna / Settimanale / Globale e ore massime), tipo di compenso (Nessuno / a ore / fisso) e tariffa oraria. Per progetto: descrizione, budget totale, ore settimanali, prezzo a corpo, spostamento in un'altra area, archivio (le ore restano) e ordinamento. Un progetto con ore registrate non si elimina, si archivia; un'area non si elimina finché ha progetti con ore.
+Aree e progetti. Per area: nome, colore, stato di default, limite ore (cadenza Nessuna / Settimanale / Globale e ore massime), tipo di compenso (Nessuno / a ore / fisso) e tariffa oraria. Per progetto: descrizione, budget totale, ore settimanali, prezzo a corpo, spostamento in un'altra area, archivio (le ore restano) e ordinamento. Un progetto con ore registrate non si elimina, si archivia; un'area non si elimina finché ha progetti con ore, anche archiviati: prima vanno spostati in un'altra area.
 
 ### Ricorrenza
 

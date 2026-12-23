@@ -137,3 +137,9 @@ export function fmtSyncTime(iso, now = new Date()) {
   const time = date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
   return fmt(date) === fmt(now) ? time : `${date.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} ${time}`;
 }
+
+// Ultima sincronizzazione che vale per tutti i giorni passati: la più vecchia, o null
+// se un giorno non è mai stato sincronizzato (Giorno ne aggiorna uno solo).
+export function commonSyncTime(syncs) {
+  return syncs.length > 0 && syncs.every(Boolean) ? [...syncs].sort()[0] : null;
+}
