@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { getToday, fmt, fmtH, parseHHMM, effBillable, isHourly, billingOnSave } from '../utils';
+import { groupProjectsByArea, projectsToFilter, projectLabel } from '../project-groups';
 import { dateInputStyle } from '../components/TopbarPeriod';
+import { EditIcon, TrashIcon } from '../components/icons';
 
 // "mer 7 ott 2026", come nel resto dell'app. L'anno resta: il Registro copre intervalli lunghi.
 const dateLabel = dateStr => new Date(`${dateStr}T00:00:00`)
@@ -83,9 +85,8 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
     onEntryChange?.();
   }
 
-  const projectsForFilter = filterClientId
-    ? projects.filter(p => p.clientId === filterClientId)
-    : projects;
+  const filterGroups = groupProjectsByArea(clients,
+    projectsToFilter(projects, entries, { clientId: filterClientId, projectId: filterProjectId }));
 
   const filtered = entries.filter(e => {
     if (filterClientId) {
@@ -102,13 +103,12 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
       {/* Filters */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <label style={labelStyle}>Dal</label>
-        <input type="date" value={from} onChange={e => setFrom(e.target.value)} style={inputStyle} />
-        <label style={labelStyle}>al</label>
-        <input type="date" value={to} onChange={e => setTo(e.target.value)} style={inputStyle} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <input type="date" aria-label="Dal" value={from} onChange={e => setFrom(e.target.value)} style={inputStyle} />
+        <span style={{ fontSize: 11, color: 'var(--tb-text-faint)' }}>–</span>
+        <input type="date" aria-label="Al" value={to} onChange={e => setTo(e.target.value)} style={inputStyle} />
 
-        <select value={filterClientId}
+        <select aria-label="Area" value={filterClientId}
           onChange={e => { setFilterClientId(e.target.value); setFilterProjectId(''); }}
           style={selectStyle}>
           <option value="">Tutte le aree</option>
@@ -117,16 +117,18 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
           ))}
         </select>
 
-        <select value={filterProjectId}
+        <select aria-label="Progetto" value={filterProjectId}
           onChange={e => setFilterProjectId(e.target.value)}
           style={selectStyle}>
           <option value="">Tutti i progetti</option>
-          {projectsForFilter.map(p => (
-            <option key={p.id} value={p.id}>{p.name}</option>
+          {filterGroups.map(g => (
+            <optgroup key={g.id} label={g.name}>
+              {g.projects.map(p => <option key={p.id} value={p.id}>{projectLabel(p)}</option>)}
+            </optgroup>
           ))}
         </select>
 
-        <span style={{ fontSize: 11, color: 'var(--tb-text-muted)', marginLeft: 4 }}>
+        <span style={{ fontSize: 11, color: 'var(--tb-text-secondary)', marginLeft: 'auto' }}>
           {filtered.length} registrazion{filtered.length === 1 ? 'e' : 'i'} · {fmtH(filtered.reduce((s, e) => s + e.hours, 0))}
           {(() => {
             const totBill = filtered.reduce((s, e) => {
@@ -147,17 +149,17 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
           Nessuna registrazione nel periodo selezionato.
         </div>
       ) : (
-        <div style={{ border: '1px solid var(--tb-border)', borderRadius: 8, overflow: 'hidden' }}>
+        <div style={{ background: 'var(--tb-panel-bg)', border: '1px solid var(--tb-panel-border)', borderRadius: 8, overflow: 'hidden' }}>
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             <thead>
-              <tr style={{ background: 'var(--tb-table-header-bg, var(--tb-sidebar-bg))' }}>
-                {['Data', 'Area', 'Progetto', 'Ore', 'Fatturabili', 'Fatturato', ''].map(h => (
-                  <th key={h} style={thStyle}>{h}</th>
+              <tr style={{ background: 'var(--tb-sidebar-bg)' }}>
+                {[['Data'], ['Area'], ['Progetto'], ['Ore', 'right'], ['Fatturabili', 'right'], ['Fatturato', 'center'], ['']].map(([h, textAlign = 'left']) => (
+                  <th key={h} style={{ ...thStyle, textAlign }}>{h}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
-              {sorted.map((entry, i) => {
+              {sorted.map(entry => {
                 const client = clientOf(entry);
                 const project = projectOf(entry);
                 const isEditing = editingId === entry.id;
@@ -166,8 +168,8 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
                 return (
                   <tr key={entry.id}
                     style={{
-                      background: i % 2 === 0 ? 'var(--tb-main-bg)' : 'var(--tb-table-alt-bg, var(--tb-sidebar-bg))',
-                      borderTop: '1px solid var(--tb-border)',
+                      background: isEditing ? 'var(--tb-panel-bg-soft)' : 'transparent',
+                      borderTop: '1px solid var(--tb-border-soft)',
                     }}>
 
                     {/* Date */}
@@ -192,33 +194,23 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
                     {/* Project */}
                     <td style={tdStyle}>
                       {isEditing
-                        ? <select value={editState.projectId}
+                        ? <select aria-label="Progetto della registrazione" value={editState.projectId}
                             onChange={e => setEditState(s => ({ ...s, projectId: e.target.value }))}
                             style={selectStyle}>
-                            {[...projects]
-                              .sort((a, b) => {
-                                const ca = clients.find(c2 => c2.id === a.clientId);
-                                const cb = clients.find(c2 => c2.id === b.clientId);
-                                const posA = ca?.position ?? 0;
-                                const posB = cb?.position ?? 0;
-                                if (posA !== posB) return posA - posB;
-                                return (a.position ?? 0) - (b.position ?? 0);
-                              })
-                              .map(p => {
-                                const c = clients.find(c2 => c2.id === p.clientId);
-                                return (
-                                  <option key={p.id} value={p.id}>
-                                    {c ? `${c.name} / ` : ''}{p.name}{p.archived ? ' (archiviato)' : ''}
-                                  </option>
-                                );
-                              })}
+                            {groupProjectsByArea(clients, projects).map(g => (
+                              <optgroup key={g.id} label={g.name}>
+                                {g.projects.map(p => (
+                                  <option key={p.id} value={p.id}>{g.id ? `${g.name} / ` : ''}{projectLabel(p)}</option>
+                                ))}
+                              </optgroup>
+                            ))}
                           </select>
                         : <span style={{ color: 'var(--tb-text-primary)' }}>{project?.name ?? '—'}</span>
                       }
                     </td>
 
                     {/* Hours */}
-                    <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+                    <td style={{ ...tdStyle, textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
                       {isEditing
                         ? <input value={editState.hours}
                             onChange={e => setEditState(s => ({ ...s, hours: e.target.value }))}
@@ -232,7 +224,7 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
                     </td>
 
                     {/* Billable hours */}
-                    <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
+                    <td style={{ ...tdStyle, textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontWeight: 600 }}>
                       {!isHourly(client) ? (
                         <span style={{ color: 'var(--tb-text-faint)' }}>—</span>
                       ) : isEditing ? (
@@ -270,23 +262,25 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
 
                     {/* Actions */}
                     <td style={{ ...tdStyle, whiteSpace: 'nowrap' }}>
-                      {isConfirm ? (
-                        <span style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                          <span style={{ fontSize: 11, color: 'var(--tb-text-muted)' }}>Eliminare?</span>
-                          <ActionBtn danger warn onClick={() => handleDelete(entry.id)}>Sì</ActionBtn>
-                          <ActionBtn onClick={() => setConfirmDelete(null)}>No</ActionBtn>
-                        </span>
-                      ) : isEditing ? (
-                        <span style={{ display: 'flex', gap: 6 }}>
-                          <ActionBtn primary onClick={() => commitEdit(entry)}>Salva</ActionBtn>
-                          <ActionBtn onClick={() => setEditingId(null)}>Annulla</ActionBtn>
-                        </span>
-                      ) : (
-                        <span style={{ display: 'flex', gap: 6 }}>
-                          <ActionBtn onClick={() => startEdit(entry)}>Modifica</ActionBtn>
-                          <ActionBtn danger onClick={() => setConfirmDelete(entry.id)}>Elimina</ActionBtn>
-                        </span>
-                      )}
+                      <span style={{ display: 'flex', gap: 6, alignItems: 'center', justifyContent: 'flex-end' }}>
+                        {isConfirm ? (
+                          <>
+                            <span style={{ fontSize: 11, color: 'var(--tb-text-muted)' }}>Eliminare?</span>
+                            <ActionBtn onClick={() => handleDelete(entry.id)}><WarningIcon />Sì</ActionBtn>
+                            <ActionBtn onClick={() => setConfirmDelete(null)}>No</ActionBtn>
+                          </>
+                        ) : isEditing ? (
+                          <>
+                            <ActionBtn primary label="Salva" onClick={() => commitEdit(entry)}>✓</ActionBtn>
+                            <ActionBtn label="Annulla" onClick={() => setEditingId(null)}>×</ActionBtn>
+                          </>
+                        ) : (
+                          <>
+                            <ActionBtn label="Modifica" onClick={() => startEdit(entry)}><EditIcon /></ActionBtn>
+                            <ActionBtn label="Elimina" onClick={() => setConfirmDelete(entry.id)}><TrashIcon /></ActionBtn>
+                          </>
+                        )}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -299,16 +293,12 @@ export default function EntriesScreen({ clients, projects, onEntryChange }) {
   );
 }
 
-const labelStyle = {
-  fontSize: 12, fontWeight: 600, color: 'var(--tb-text-secondary)',
-};
-
 const inputStyle = dateInputStyle;
 
 const selectStyle = { ...dateInputStyle, maxWidth: 200 };
 
 const thStyle = {
-  padding: '8px 12px', textAlign: 'left', fontSize: 11,
+  padding: '8px 12px', fontSize: 11,
   fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase',
   color: 'var(--tb-text-muted)',
 };
@@ -318,8 +308,7 @@ const tdStyle = {
   color: 'var(--tb-text-primary)',
 };
 
-// Nessun rosso/verde: primary = riempito (azione confermata), danger = si distingue
-// per contesto (già dietro conferma Sì/No) + icona di avviso, non per colore.
+// Nessun rosso/verde: la conferma di eliminazione si distingue per l'icona di avviso.
 function WarningIcon() {
   return (
     <svg width="10" height="10" viewBox="0 0 14 14" fill="none" style={{ flexShrink: 0 }}>
@@ -330,24 +319,23 @@ function WarningIcon() {
   );
 }
 
-// `warn` mette l'icona di avviso: solo sulla conferma, non su ogni riga dell'elenco.
-function ActionBtn({ onClick, children, primary, danger, warn }) {
+// Con `label` il contenuto è un'icona: il nome va nel title e per gli screen reader.
+function ActionBtn({ onClick, children, label, primary }) {
   const [hover, setHover] = useState(false);
-  const filled = primary || (danger && hover);
+  const filled = primary || hover;
   return (
-    <button onClick={onClick}
+    <button type="button" onClick={onClick} title={label} aria-label={label}
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
-        display: 'inline-flex', alignItems: 'center', gap: 4,
-        fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 4,
-        border: filled ? 'none' : '1px solid var(--tb-border)',
-        background: filled ? 'var(--tb-text-primary)' : (hover ? 'var(--tb-sidebar-bg)' : 'transparent'),
+        display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 4,
+        minWidth: 28, height: 24, padding: label ? 0 : '0 8px', borderRadius: 4,
+        fontSize: 11, fontWeight: 600, fontFamily: "'Open Sans', sans-serif",
+        border: `1px solid ${filled ? 'var(--tb-text-primary)' : 'var(--tb-border-mid)'}`,
+        background: filled ? 'var(--tb-text-primary)' : 'transparent',
         color: filled ? 'var(--tb-panel-bg)' : 'var(--tb-text-secondary)',
-        cursor: 'pointer', fontFamily: "'Open Sans', sans-serif",
-        transition: 'all 0.1s',
+        cursor: 'pointer', transition: 'all 0.1s',
       }}>
-      {warn && <WarningIcon />}
       {children}
     </button>
   );

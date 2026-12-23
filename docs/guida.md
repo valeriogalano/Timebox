@@ -141,7 +141,7 @@ Aree e progetti. Per area: nome, colore, stato di default, limite ore (cadenza N
 
 ### Registro
 
-Tutte le registrazioni di un intervallo (da inizio mese a oggi, all'apertura), filtrabili per area e progetto. Si modificano data, progetto, ore lavorate, ore fatturabili e stato fatturato, o si eliminano. Risponde a: cosa ho registrato davvero.
+Tutte le registrazioni di un intervallo (da inizio mese a oggi, all'apertura), filtrabili per area e progetto. Il filtro progetti elenca solo quelli con ore nell'intervallo, raggruppati per area; gli archiviati portano la scritta "(archiviato)". Con la matita si modificano data, progetto, ore lavorate, ore fatturabili e stato fatturato; il cestino elimina, dopo una conferma. Risponde a: cosa ho registrato davvero.
 
 ### Rendiconto
 
