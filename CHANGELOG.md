@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-23
+
 ### Fixed
 - Giorno: "Aggiorna" è disattivato nei giorni passati. Prima sostituiva i task Todoist salvati per quel giorno con i soli ancora aperti, e quelli completati sparivano. Vale anche per ieri, in Giorno e Settimana, se l'app resta aperta oltre mezzanotte.
 - Settimana: l'ora accanto ad "Aggiorna" è quella dell'aggiornamento più vecchio fra oggi e i giorni futuri, e manca se un giorno non è mai stato aggiornato. Prima bastava aggiornare un solo giorno da Giorno per far sembrare fresca tutta la settimana.
