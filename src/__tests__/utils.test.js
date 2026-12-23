@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   getMondayOfWeek, addDays, fmt, fmtH, parseHHMM,
   effBillable, billingOnSave, isHourly, normalizeSlot, slotForDate, budgetAlertLevel, getToday, SLOTS,
-  fmtDayRange, fmtMonthRange, fmtSyncTime,
+  fmtDayRange, fmtMonthRange, fmtSyncTime, commonSyncTime,
 } from '../utils.js';
 import {
   DEFAULT_MINUTES_THRESHOLD, normalizeMinutesThreshold,
@@ -226,4 +226,10 @@ test('fmtSyncTime adds the day when the sync is not from today', () => {
   const now = new Date(2026, 11, 23, 8, 0);
   assert.equal(fmtSyncTime(new Date(2026, 11, 23, 7, 5).toISOString(), now), '07:05');
   assert.equal(fmtSyncTime(new Date(2026, 11, 22, 9, 10).toISOString(), now), '22/12 09:10');
+});
+
+test('commonSyncTime is the oldest sync, and null when a day was never synced', () => {
+  assert.equal(commonSyncTime(['2026-12-23T08:00:00Z', '2026-12-21T09:00:00Z', '2026-12-22T09:00:00Z']), '2026-12-21T09:00:00Z');
+  assert.equal(commonSyncTime(['2026-12-23T08:00:00Z', undefined]), null);
+  assert.equal(commonSyncTime([]), null);
 });

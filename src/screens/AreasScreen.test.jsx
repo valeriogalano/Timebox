@@ -1,4 +1,4 @@
-import { describe, test, expect, beforeEach } from 'vitest';
+import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, fireEvent } from '@testing-library/react';
 import AreasScreen from './AreasScreen.jsx';
 
@@ -66,5 +66,24 @@ describe('AreasScreen / prezzo a corpo', () => {
       <AreasScreen clients={clients} projects={priced} setClients={() => {}} setProjects={() => {}} />
     );
     expect(queryByText(/€\/h/)).not.toBeInTheDocument();
+  });
+});
+
+describe('AreasScreen / eliminare un\'area con ore', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  test('non la elimina, e dice di spostare i progetti, archiviati compresi', async () => {
+    worked = { p1: 25, p2: 3 };
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    window.api.deleteClient = vi.fn();
+    const { getByTitle, findByText } = render(
+      <AreasScreen clients={clients} projects={[{ ...projects[0], fixedPrice: 1000 }, projects[1]]}
+        setClients={() => {}} setProjects={() => {}} />
+    );
+    await findByText('· 40 €/h');   // i totali delle ore sono arrivati
+    fireEvent.click(getByTitle('Elimina area'));
+    expect(window.api.deleteClient).not.toHaveBeenCalled();
+    expect(alert.mock.calls[0][0]).toContain('(Attivo, Archiviato (archiviato))');
+    expect(alert.mock.calls[0][0]).toContain('sposta questi progetti in un\'altra area: archiviarli non basta. Gli archiviati si vedono con "Mostra archiviati".');
   });
 });

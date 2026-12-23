@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - Giorno: "Aggiorna" è disattivato nei giorni passati. Prima sostituiva i task Todoist salvati per quel giorno con i soli ancora aperti, e quelli completati sparivano. Vale anche per ieri, in Giorno e Settimana, se l'app resta aperta oltre mezzanotte.
+- Settimana: l'ora accanto ad "Aggiorna" è quella dell'aggiornamento più vecchio fra oggi e i giorni futuri, e manca se un giorno non è mai stato aggiornato. Prima bastava aggiornare un solo giorno da Giorno per far sembrare fresca tutta la settimana.
+- Aree: il messaggio quando un'area non si può eliminare dice di spostare i progetti con ore in un'altra area e segnala gli archiviati. Prima suggeriva di archiviarli, che non basta.
 
 ## [0.16.0] - 2026-12-23
 
