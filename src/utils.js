@@ -31,6 +31,13 @@ export function fmt(date) {
   return `${y}-${m}-${d}`;
 }
 
+// Etichetta di un periodo nella barra in alto: "21–27 dicembre 2026" o, coi soli mesi, "ott–dic 2026".
+// ICU scrive "04" quando i mesi differiscono: lo zero iniziale va tolto.
+const DAY_RANGE = new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+const MONTH_RANGE = new Intl.DateTimeFormat('it-IT', { month: 'short', year: 'numeric' });
+export const fmtDayRange = (from, to) => DAY_RANGE.formatRange(from, to).replace(/\b0(?=\d)/g, '');
+export const fmtMonthRange = (from, to) => MONTH_RANGE.formatRange(from, to);
+
 export function fmtH(h) {
   if (!h || h === 0) return '0h';
   let hh = Math.floor(Math.abs(h));
@@ -121,4 +128,12 @@ export function budgetAlertLevel(pct) {
   if (pct >= 0.8) return 2;
   if (pct >= 0.5) return 1;
   return 0;
+}
+
+// Ora dell'ultima sincronizzazione Todoist; con il giorno se non è di oggi, o
+// un dato di ieri sembrerebbe fresco.
+export function fmtSyncTime(iso, now = new Date()) {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  return fmt(date) === fmt(now) ? time : `${date.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' })} ${time}`;
 }

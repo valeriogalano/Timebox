@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { fmt, fmtH, getToday, addDays, getMondayOfWeek, SLOTS, SLOT_META, SLOT_LABELS, effBillable, isHourly, MONTHS_IT } from '../utils';
+import { fmt, fmtH, fmtSyncTime, getToday, addDays, getMondayOfWeek, SLOTS, SLOT_META, SLOT_LABELS, effBillable, isHourly } from '../utils';
 import { computeDayPlanning, mergeProjectDayEntries, getEffectiveBlocks, planDayEntrySave } from '../dayPlanning';
 import { sumByProject, usageMaps, loadProjectTotals } from '../cap-usage';
 import PlanningCell from '../components/PlanningCell';
@@ -9,14 +9,8 @@ import ExtraCell from '../components/ExtraCell';
 import MarkdownText from '../components/MarkdownText';
 import HelpDot from '../components/HelpDot';
 import { TodoistControlBar, TodoistSyncButton, TodoistImportButton, TodoistImportDialog } from '../components/TodoistControls';
+import { TopbarSlot, PeriodNav } from '../components/TopbarPeriod';
 import { withAreaStatus } from './WeeklyView';
-
-function formatSyncDate(value) {
-  if (!value) return 'Mai sincronizzato';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return value;
-  return date.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-}
 
 // "Mismatch" = lavoro fuori posto o in eccesso rispetto al piano.
 // Capacità libera senza task pronti (blocksWithoutReadyTasks) non è un mismatch:
@@ -206,23 +200,15 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <NavBtn onClick={() => setDayOffset?.(o => o - 1)}>‹</NavBtn>
-          <div style={{
-            fontSize: 13, fontWeight: 800, color: 'var(--tb-text-primary)',
-            minWidth: 170, textAlign: 'center',
-          }}>
-            {new Date(`${today}T00:00:00`).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}
-            {data?.syncedAt ? ` · Todoist ${formatSyncDate(data.syncedAt)}` : ''}
-          </div>
-          <NavBtn onClick={() => setDayOffset?.(o => o + 1)}>›</NavBtn>
-          {dayOffset !== 0 && <NavBtn small onClick={() => setDayOffset?.(0)}>Oggi</NavBtn>}
-        </div>
+      <TopbarSlot>
+        <PeriodNav offset={dayOffset} setOffset={setDayOffset}
+          label={selectedDate.toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })} />
+      </TopbarSlot>
+      <div style={{ display: 'flex' }}>
         <TodoistControlBar>
           <TodoistSyncButton
             onRefresh={syncFromTodoist}
-            lastSyncLabel={syncedAt ? new Date(syncedAt).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null}
+            lastSyncLabel={syncedAt ? fmtSyncTime(syncedAt) : null}
             title="Aggiorna i task da Todoist per questo giorno"
           />
           <TodoistImportButton dates={[today]} projects={projects} onOpen={setTodoistImportDialog} />
@@ -621,17 +607,4 @@ function SkeletonRows() {
   return Array.from({ length: 3 }, (_, index) => (
     <div key={index} style={{ height: 47, borderRadius: 6, background: 'var(--tb-panel-bg-subtle)', opacity: 0.7 }} />
   ));
-}
-
-function NavBtn({ children, onClick, small }) {
-  return (
-    <button onClick={onClick} style={{
-      width: small ? 'auto' : 30, height: 30, borderRadius: 6,
-      background: 'var(--tb-navbtn-bg)', border: '1px solid var(--tb-navbtn-border)',
-      color: 'var(--tb-navbtn-text)', fontSize: small ? 11 : 14, fontWeight: 700, cursor: 'pointer',
-      display: 'flex', alignItems: 'center', justifyContent: 'center',
-      fontFamily: "'Open Sans',sans-serif",
-      padding: small ? '0 10px' : 0,
-    }}>{children}</button>
-  );
 }

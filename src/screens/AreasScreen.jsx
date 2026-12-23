@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { AREA_STATUS_OPTIONS } from './WeeklyView';
 import { fmtH } from '../utils';
+import { TrashIcon } from '../components/icons';
 import { projectHours, projectsWithHours } from '../delete-guard';
 
 const BILLING_OPTIONS = ['none', 'hourly', 'fixed'];
@@ -53,16 +54,6 @@ function UnarchiveIcon() {
       <rect x="1" y="4" width="13" height="9.5" rx="1" stroke="currentColor" strokeWidth="1.4"/>
       <path d="M1 4.5L2.5 1.5h10L14 4.5" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/>
       <path d="M5.5 8.5h4M7.5 10.5V6.5M6 8l1.5-1.5L9 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/>
-    </svg>
-  );
-}
-
-function TrashIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 15 15" fill="none">
-      <path d="M2 4h11M6 4V2.5C6 2 6.5 1.5 7 1.5h1c.5 0 1 .5 1 1V4M5.5 4v7.5M9.5 4v7.5"
-        stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/>
-      <rect x="3" y="4" width="9" height="9.5" rx="1" stroke="currentColor" strokeWidth="1.4"/>
     </svg>
   );
 }

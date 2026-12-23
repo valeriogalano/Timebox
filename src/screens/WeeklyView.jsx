@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { getToday, DAY_SHORT, MONTHS_IT, addDays, getMondayOfWeek, fmt, fmtH, parseHHMM, effBillable, isHourly, SLOTS, SLOT_META, budgetAlertLevel } from '../utils';
+import { getToday, DAY_SHORT, addDays, getMondayOfWeek, fmt, fmtH, fmtDayRange, fmtSyncTime, parseHHMM, effBillable, isHourly, SLOTS, SLOT_META, budgetAlertLevel } from '../utils';
 import { sumByProject, usageMaps, usageOf, fmtUsage, loadProjectTotals, projectsOverCap } from '../cap-usage';
 import { doneCutoff, weekDoneTotals } from '../week-done';
 import PlanningCell from '../components/PlanningCell';
@@ -12,6 +12,7 @@ import Glyph from '../components/Glyph';
 import OverCapacityBar from '../components/OverCapacityBar';
 import { areaText } from '../area-colors';
 import { TodoistControlBar, TodoistSyncButton, TodoistImportButton, TodoistImportDialog } from '../components/TodoistControls';
+import { TopbarSlot, PeriodNav } from '../components/TopbarPeriod';
 import { getEffectiveBlocks, computeDayPlanning, mergeProjectDayEntries, planDayEntrySave } from '../dayPlanning';
 import { forecastTodayIndex, weekForecast, weeklyLimitsAtRisk } from '../week-forecast';
 
@@ -395,9 +396,7 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
     const t = todoistSync[d.dateStr];
     return t && (!acc || t > acc) ? t : acc;
   }, null);
-  const todoistLastSyncLabel = todoistLastSync
-    ? new Date(todoistLastSync).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
-    : null;
+  const todoistLastSyncLabel = todoistLastSync ? fmtSyncTime(todoistLastSync) : null;
 
   async function refreshTodoist() {
     try {
@@ -433,8 +432,6 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
   const weekActual   = days.reduce((s, d) => s + d.dayHours, 0);
   const weekBillable = days.reduce((s, d) => s + d.dayBillable, 0);
   const weekDivergent = days.some(d => d.dayDivergent);
-  const endSun = addDays(monday, 6);
-  const weekLabel = `${monday.getDate()} ${MONTHS_IT[monday.getMonth()]} – ${endSun.getDate()} ${MONTHS_IT[endSun.getMonth()]} ${endSun.getFullYear()}`;
 
   const templateDivergence = days.reduce((acc, d, dayIndex) => {
     for (const slot of SLOTS) {
@@ -646,30 +643,13 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
         </div>
       )}
 
-      {/* Riga 1: (nav settimana + divergenze/ripristina  |  controllo Todoist) da un lato, specchietto capacità dall'altro */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 8 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <NavBtn onClick={() => setWeekOffset(o => o - 1)}>‹</NavBtn>
-            <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--tb-text-primary)', minWidth: 210, textAlign: 'center' }}>{weekLabel}</span>
-            <NavBtn onClick={() => setWeekOffset(o => o + 1)}>›</NavBtn>
-            {weekOffset !== 0 && <NavBtn small onClick={() => setWeekOffset(0)}>Oggi</NavBtn>}
-            {hasOverride && (
-              <>
-                <TemplateDivergenceBadge summary={templateDivergence} open={divergenceOpen} onToggle={() => setDivergenceOpen(v => !v)} />
-                <button onClick={resetWeekToTemplate}
-                  style={{
-                    fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 5,
-                    background: 'var(--tb-navbtn-bg)', border: '1px solid var(--tb-navbtn-border)', color: 'var(--tb-navbtn-text)',
-                    cursor: 'pointer', fontFamily: "'Open Sans', sans-serif",
-                  }}>
-                  ↩ Ripristina template
-                </button>
-              </>
-            )}
-          </div>
+      <TopbarSlot>
+        <PeriodNav label={fmtDayRange(monday, addDays(monday, 6))} offset={weekOffset} setOffset={setWeekOffset} />
+      </TopbarSlot>
 
-          {/* Controllo Todoist, sotto la nav */}
+      {/* Riga 1: controllo Todoist + divergenze/ripristina da un lato, specchietto capacità dall'altro */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <TodoistControlBar>
             <TodoistSyncButton
               onRefresh={refreshTodoist}
@@ -682,6 +662,19 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
               onOpen={setTodoistImportDialog}
             />
           </TodoistControlBar>
+          {hasOverride && (
+            <>
+              <TemplateDivergenceBadge summary={templateDivergence} open={divergenceOpen} onToggle={() => setDivergenceOpen(v => !v)} />
+              <button onClick={resetWeekToTemplate}
+                style={{
+                  fontSize: 11, fontWeight: 700, padding: '3px 9px', borderRadius: 5,
+                  background: 'var(--tb-navbtn-bg)', border: '1px solid var(--tb-navbtn-border)', color: 'var(--tb-navbtn-text)',
+                  cursor: 'pointer', fontFamily: "'Open Sans', sans-serif",
+                }}>
+                ↩ Ripristina template
+              </button>
+            </>
+          )}
         </div>
         <CapacityMirror
           {...weekDoneTotals(days, doneCutoff(days[0].dateStr, days[6].dateStr, fmt(getToday())))}
@@ -1240,23 +1233,6 @@ function GridLabel({ children, border, header, timeLabel, compact }) {
   );
 }
 
-function NavBtn({ children, onClick, small }) {
-  const [hover, setHover] = useState(false);
-  return (
-    <button onClick={onClick}
-      onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)}
-      style={{
-        background: hover ? 'var(--tb-navbtn-hover)' : 'var(--tb-navbtn-bg)',
-        border: '1px solid var(--tb-navbtn-border)', borderRadius: 6,
-        padding: small ? '4px 10px' : '4px 12px', cursor: 'pointer',
-        fontSize: small ? 11 : 15, color: 'var(--tb-navbtn-text)',
-        fontFamily: "'Open Sans', sans-serif", fontWeight: small ? 600 : 400,
-        lineHeight: 1.5, transition: 'background 0.1s',
-      }}>
-      {children}
-    </button>
-  );
-}
 
 function TemplateDivergenceBadge({ summary, open, onToggle }) {
   if (!summary.divergentSlots) return null;

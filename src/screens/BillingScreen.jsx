@@ -1,8 +1,8 @@
 import { hourlyRate as rateOf } from '../billable-totals';
 import React, { useState, useEffect } from 'react';
-import { getToday, MONTHS_IT, fmtH, fmt, effBillable, isHourly } from '../utils';
+import { getToday, fmtH, fmtMonthRange, fmt, effBillable, isHourly } from '../utils';
+import { TopbarSlot, PeriodNav, dateInputStyle } from '../components/TopbarPeriod';
 
-const QUARTER_LABELS = ['Q1 (Gen–Mar)', 'Q2 (Apr–Giu)', 'Q3 (Lug–Set)', 'Q4 (Ott–Dic)'];
 
 function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -41,14 +41,14 @@ export default function BillingScreen({ clients, projects, screen }) {
     const d = new Date(currentYear, currentMonth + offset, 1);
     const r = monthRange(d.getFullYear(), d.getMonth());
     from = r.from; to = r.to;
-    periodLabel = `${MONTHS_IT[d.getMonth()]} ${d.getFullYear()}`;
+    periodLabel = d.toLocaleDateString('it-IT', { month: 'long', year: 'numeric' });
   } else if (mode === 'quarter') {
     const totalQ = currentYear * 4 + currentQ + offset;
     const y = Math.floor(totalQ / 4);
     const q = totalQ % 4;
     const r = quarterRange(y, q);
     from = r.from; to = r.to;
-    periodLabel = `${QUARTER_LABELS[q]} ${y}`;
+    periodLabel = fmtMonthRange(new Date(y, q * 3, 1), new Date(y, q * 3 + 2, 1));
   } else {
     from = customFrom; to = customTo;
     periodLabel = `${customFrom} → ${customTo}`;
@@ -98,36 +98,21 @@ export default function BillingScreen({ clients, projects, screen }) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
 
-      {/* Period navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {/* Left: navigator */}
-        {mode !== 'custom' && <NavBtn onClick={() => setOffset(o => o - 1)}>‹</NavBtn>}
+      <TopbarSlot>
         {mode === 'custom' ? (
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <input type="date" value={customFrom} onChange={e => setCustomFrom(e.target.value)}
-              style={{ fontSize: 12, padding: '3px 6px', borderRadius: 4, border: '1px solid var(--tb-border-mid)',
-                background: 'var(--tb-input-bg)', color: 'var(--tb-text-primary)', fontFamily: "'Open Sans', sans-serif" }} />
-            <span style={{ fontSize: 11, color: 'var(--tb-text-faint)' }}>→</span>
-            <input type="date" value={customTo} onChange={e => setCustomTo(e.target.value)}
-              style={{ fontSize: 12, padding: '3px 6px', borderRadius: 4, border: '1px solid var(--tb-border-mid)',
-                background: 'var(--tb-input-bg)', color: 'var(--tb-text-primary)', fontFamily: "'Open Sans', sans-serif" }} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, WebkitAppRegion: 'no-drag' }}>
+            <input type="date" aria-label="Dal" value={customFrom} onChange={e => setCustomFrom(e.target.value)} style={dateInputStyle} />
+            <span style={{ fontSize: 11, color: 'var(--tb-text-faint)' }}>–</span>
+            <input type="date" aria-label="Al" value={customTo} onChange={e => setCustomTo(e.target.value)} style={dateInputStyle} />
           </div>
-        ) : (
-          <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--tb-text-primary)', minWidth: 160, textAlign: 'center' }}>{periodLabel}</span>
-        )}
-        {mode !== 'custom' && <NavBtn onClick={() => setOffset(o => o + 1)}>›</NavBtn>}
-        {mode !== 'custom' && offset !== 0 && <NavBtn small onClick={() => setOffset(0)}>Oggi</NavBtn>}
-
-        {/* Right: mode selector */}
-        <div style={{ marginLeft: 'auto' }}>
-          <Segmented
-            value={mode}
-            options={[{ v: 'month', l: 'Mese' }, { v: 'quarter', l: 'Trimestre' }, { v: 'custom', l: 'Personalizzato' }]}
-            onChange={m => { setMode(m); setOffset(0); }}
-            small
-          />
+        ) : <PeriodNav label={periodLabel} offset={offset} setOffset={setOffset} />}
+        <div className="tb-seg" style={{ marginLeft: 'auto', WebkitAppRegion: 'no-drag' }}>
+          {[['month', 'Mese'], ['quarter', 'Trimestre'], ['custom', 'Date', 'Periodo personalizzato']].map(([v, l, title]) => (
+            <button key={v} type="button" title={title} data-on={mode === v} aria-pressed={mode === v}
+              onClick={() => { setMode(v); setOffset(0); }}>{l}</button>
+          ))}
         </div>
-      </div>
+      </TopbarSlot>
 
       {/* KPI cards: senza registrazioni a ore sarebbero tre zeri, basta il messaggio sotto */}
       {billableEntries.length > 0 && <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14 }}>
@@ -358,43 +343,5 @@ function CardLabel({ children }) {
       fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase',
       color: 'var(--tb-text-muted)', marginBottom: 8,
     }}>{children}</div>
-  );
-}
-
-function Segmented({ value, options, onChange, small }) {
-  return (
-    <div style={{
-      display: 'inline-flex', padding: 2, borderRadius: 7,
-      background: 'var(--tb-panel-bg-subtle)', border: '1px solid var(--tb-border-soft)',
-    }}>
-      {options.map(o => {
-        const active = o.v === value;
-        return (
-          <button key={o.v} onClick={() => onChange(o.v)} style={{
-            padding: small ? '4px 10px' : '5px 14px',
-            border: 'none', borderRadius: 5, cursor: 'pointer',
-            fontFamily: "'Open Sans',sans-serif",
-            fontSize: small ? 11 : 12, fontWeight: active ? 800 : 600,
-            background: active ? 'var(--tb-panel-bg)' : 'transparent',
-            color: active ? 'var(--tb-text-primary)' : 'var(--tb-text-muted)',
-            boxShadow: active ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-            letterSpacing: '0.01em',
-          }}>{o.l}</button>
-        );
-      })}
-    </div>
-  );
-}
-
-function NavBtn({ onClick, children, small }) {
-  return (
-    <button onClick={onClick} style={{
-      background: 'var(--tb-navbtn-bg)', border: '1px solid var(--tb-navbtn-border)', borderRadius: 5,
-      padding: small ? '3px 9px' : '3px 8px', cursor: 'pointer',
-      fontSize: small ? 11 : 14, fontWeight: 700, color: 'var(--tb-navbtn-text)',
-      fontFamily: "'Open Sans', sans-serif", lineHeight: 1.4,
-    }}>
-      {children}
-    </button>
   );
 }

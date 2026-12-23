@@ -70,4 +70,21 @@ describe('Rendiconto: solo le aree a ore', () => {
     expect(queryByText('Fatturabili totali')).not.toBeInTheDocument();
     expect(getByText('Aree a corpo · ore lavorate nel periodo').parentElement).toHaveTextContent('A corpo 7h');
   });
+
+  test('Date sostituisce le frecce con i due campi e carica quell\'intervallo', async () => {
+    const ranges = [];
+    window.api.getEntries = (from, to) => { ranges.push([from, to]); return Promise.resolve([]); };
+    const { getByRole, getByLabelText, queryByRole, findByText } = render(
+      <BillingScreen clients={clients} projects={projects} screen="billing" />
+    );
+
+    fireEvent.click(getByRole('button', { name: 'Trimestre' }));
+    expect(getByRole('button', { name: 'Periodo precedente' })).toBeInTheDocument();
+    fireEvent.click(getByRole('button', { name: 'Date' }));
+    expect(queryByRole('button', { name: 'Periodo precedente' })).not.toBeInTheDocument();
+    fireEvent.change(getByLabelText('Dal'), { target: { value: '2026-01-05' } });
+    fireEvent.change(getByLabelText('Al'), { target: { value: '2026-01-09' } });
+    await findByText(/2026-01-05 → 2026-01-09/);
+    expect(ranges.at(-1)).toEqual(['2026-01-05', '2026-01-09']);
+  });
 });

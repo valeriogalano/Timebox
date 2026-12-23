@@ -170,6 +170,7 @@ TimeBox/
       MultiSlotCell.jsx
       RecurringBlockRow.jsx
       MarkdownText.jsx
+      TopbarPeriod.jsx  period selector shown in the top bar; each screen renders it through TopbarSlot (a portal)
 ```
 
 ---

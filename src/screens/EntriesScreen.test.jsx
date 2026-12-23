@@ -44,9 +44,9 @@ describe('EntriesScreen', () => {
 
     const row = rowOf(await findByText('mer 7 ott 2026'));
     expect(queryByText('2026-10-07')).not.toBeInTheDocument();
-    expect(row.querySelector('svg')).toBeNull();
+    expect(queryByText('Eliminare?')).not.toBeInTheDocument();
 
-    fireEvent.click(within(row).getByText('Elimina'));
+    fireEvent.click(within(row).getByLabelText('Elimina'));
     expect(getByText('Sì').querySelector('svg')).not.toBeNull();
   });
 
@@ -84,15 +84,35 @@ describe('EntriesScreen', () => {
     expect(queryByText('Progetto fisso', inTable)).not.toBeInTheDocument();
   });
 
+  test('il filtro progetti offre solo quelli con ore nel periodo, per area, e segnala gli archiviati', async () => {
+    const more = [...projects,
+      { id: 'p3', clientId: 'c1', name: 'Senza ore' },
+      { id: 'p4', clientId: 'c1', name: 'Chiuso', archived: true }];
+    window.api.getEntries = vi.fn(() => Promise.resolve([...entries, { ...entries[0], id: 'e4', projectId: 'p4' }]));
+    const { findByText, getByLabelText } = render(<EntriesScreen clients={clients} projects={more} />);
+    await findByText(/4 registrazioni ·/);
+
+    const select = getByLabelText('Progetto');
+    const groups = [...select.querySelectorAll('optgroup')].map(g => [g.label, ...[...g.children].map(o => o.textContent)]);
+    expect(groups).toEqual([['A corpo', 'Progetto fisso', 'Chiuso (archiviato)'], ['A ore', 'Progetto orario']]);
+
+    // cambiando periodo il progetto scelto resta nel menu, anche senza ore
+    fireEvent.change(select, { target: { value: 'p4' } });
+    window.api.getEntries = vi.fn(() => Promise.resolve([]));
+    fireEvent.change(getByLabelText('Dal'), { target: { value: '2020-01-01' } });
+    await findByText('Nessuna registrazione nel periodo selezionato.');
+    expect(select).toHaveValue('p4');
+  });
+
   test('modifica e salvataggio passano dalla riga, Annulla la chiude', async () => {
     const { findByText } = renderScreen();
     const row = rowOf(await findByText('Progetto fisso', inTable));
-    fireEvent.click(within(row).getByText('Modifica'));
-    fireEvent.click(within(row).getByText('Annulla'));
-    expect(within(row).getByText('Modifica')).toBeInTheDocument();
+    fireEvent.click(within(row).getByLabelText('Modifica'));
+    fireEvent.click(within(row).getByLabelText('Annulla'));
+    expect(within(row).getByLabelText('Modifica')).toBeInTheDocument();
 
-    fireEvent.click(within(row).getByText('Modifica'));
-    fireEvent.click(within(row).getByText('Salva'));
+    fireEvent.click(within(row).getByLabelText('Modifica'));
+    fireEvent.click(within(row).getByLabelText('Salva'));
     await waitFor(() => expect(window.api.saveEntry).toHaveBeenCalledTimes(1));
     expect(window.api.saveEntry.mock.calls[0][0]).toMatchObject({ id: 'e1', projectId: 'p1', hours: 2 });
     // dopo il salvataggio l'elenco si ricarica e la riga torna in sola lettura
@@ -103,11 +123,11 @@ describe('EntriesScreen', () => {
   test('l\'eliminazione chiede conferma prima di cancellare', async () => {
     const { findByText } = renderScreen();
     const row = rowOf(await findByText('Progetto fisso', inTable));
-    fireEvent.click(within(row).getByText('Elimina'));
+    fireEvent.click(within(row).getByLabelText('Elimina'));
     fireEvent.click(within(row).getByText('No'));
     expect(window.api.deleteEntry).not.toHaveBeenCalled();
 
-    fireEvent.click(within(row).getByText('Elimina'));
+    fireEvent.click(within(row).getByLabelText('Elimina'));
     fireEvent.click(within(row).getByText('Sì'));
     await waitFor(() => expect(window.api.deleteEntry).toHaveBeenCalledWith('e1'));
     await waitFor(() => expect(window.api.getEntries).toHaveBeenCalledTimes(2));
@@ -118,7 +138,7 @@ describe('EntriesScreen', () => {
     const { findByText, queryByText, queryByLabelText } = renderScreen();
     const row = rowOf(await findByText('Progetto fisso', inTable));
     expect(queryByText('Fascia')).not.toBeInTheDocument();
-    fireEvent.click(within(row).getByText('Modifica'));
+    fireEvent.click(within(row).getByLabelText('Modifica'));
     expect(queryByLabelText('Fascia')).not.toBeInTheDocument();
   });
 });
