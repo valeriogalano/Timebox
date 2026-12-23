@@ -83,10 +83,8 @@ describe('migration to one entry per project and day', () => {
     copy.close();
   });
 
-  test('an import still finds its hours in the merged entry', () => {
-    assert.equal(q.getTodoistImports(DAY, DAY)[0].slot, undefined);
-    assert.deepEqual(q.deleteTodoistImport('t1'), { deleted: true });
-    assert.equal(entriesOf(DAY, 'p2')[0].hours, 2);
+  test('the import history survives the merge', () => {
+    assert.equal(db.prepare("SELECT hours FROM todoist_imports WHERE todoistTaskId = 't1'").get().hours, 1);
   });
 
   test('opening the database again changes nothing and makes no second copy', () => {

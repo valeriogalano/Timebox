@@ -8,13 +8,11 @@ import SlotCapacityBar from '../components/SlotCapacityBar';
 import ExtraCell from '../components/ExtraCell';
 import MarkdownText from '../components/MarkdownText';
 import HelpDot from '../components/HelpDot';
-import { TodoistControlBar, TodoistSyncButton, TodoistImportButton, TodoistImportDialog } from '../components/TodoistControls';
+import { TodoistControlBar, TodoistSyncButton } from '../components/TodoistControls';
 import { TopbarSlot, PeriodNav } from '../components/TopbarPeriod';
 import { withAreaStatus } from './WeeklyView';
 
 // "Mismatch" = lavoro fuori posto o in eccesso rispetto al piano.
-// Capacità libera senza task pronti (blocksWithoutReadyTasks) non è un mismatch:
-// è slack, ha già il suo pannello dedicato ("Blocchi pianificati senza azioni").
 function mismatchTotal(counts = {}) {
   return (counts.tasksWithoutTimeboxProject || 0)
     + (counts.tasksOutsidePlannedArea || 0)
@@ -45,7 +43,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
   const [projectTotals, setProjectTotals] = useState({});
   const [weekEntries, setWeekEntries] = useState([]);
   const [dragging, setDragging] = useState(null);
-  const [todoistImportDialog, setTodoistImportDialog] = useState(null);
   const [weekAreaStatuses, setWeekAreaStatuses] = useState({});
 
   async function load() {
@@ -193,7 +190,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
   ]));
 
   const totals = data?.freeCapacity?.totals ?? {};
-  const readyGroups = data?.readyBlocks?.groups ?? [];
   const counts = data?.mismatches?.counts ?? {};
   const mismatches = data?.mismatches?.mismatches ?? {};
   const totalMismatches = mismatchTotal(counts);
@@ -211,7 +207,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
             lastSyncLabel={syncedAt ? fmtSyncTime(syncedAt) : null}
             title="Aggiorna i task da Todoist per questo giorno"
           />
-          <TodoistImportButton dates={[today]} projects={projects} onOpen={setTodoistImportDialog} />
         </TodoistControlBar>
       </div>
 
@@ -237,24 +232,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
         />
 
         <div style={{ flex: 1, minWidth: 320, display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <Panel
-            title="Blocchi pianificati senza azioni"
-            help={'Blocchi che hai pianificato per oggi ma che nessun task Todoist copre ancora: ore riservate senza niente di concreto da farci. Oggi non compaiono le fasce già finite (mattina fino alle 13, pomeriggio fino alle 18).\n\nOgni riga è area · slot. Il numero a destra sono le ore scoperte del blocco (disponibili − stimate dai task); sotto, quanto Todoist copre e su quanto.\n\nVedi Guida → Giorno.'}
-            empty={!loading && readyGroups.length === 0 ? 'Coperti' : null}
-            meta={!loading ? fmtH(totals.reservedWithoutTasksHours || 0) : null}
-          >
-            {loading ? <SkeletonRows /> : readyGroups.slice(0, READY_VISIBLE).map((group, index) => (
-              <InsightRow
-                key={`${group.slot}-${group.areaId}-${index}`}
-                title={`${group.area} · ${SLOT_LABELS[group.slot] ?? group.slot}`}
-                value={fmtH(group.missingHours)}
-                meta={`${fmtH(group.estimatedHours)} Todoist su ${fmtH(group.availableHours)} disponibili`}
-                color="var(--tb-text-primary)"
-              />
-            ))}
-            {!loading && <HiddenRows count={readyGroups.length - READY_VISIBLE} />}
-          </Panel>
-
           <Panel
             title="Mismatch dopo sync"
             help={'Task Todoist di oggi che non tornano col piano. Il numero a destra di ogni riga sono le ore: stimate del task, o lo sforo dove c\'è.\n\nNON MAPPATI · task senza un progetto Timebox corrispondente: non sai su cosa andrebbero a finire le ore.\n\nFUORI PIANIFICAZIONE · task di un\'area per cui oggi non hai pianificato nessun blocco in quello slot.\n\nOLTRE BLOCCO · task che stima più ore di quante ne restino libere nel suo blocco.\n\nSTIME OLTRE IL PIANO RIMASTO · la somma delle stime di oggi supera il piano che resta nella giornata (blocchi meno ore già fatte).\n\nVedi Guida → Giorno.'}
@@ -284,28 +261,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
           </Panel>
         </div>
       </div>
-      {todoistImportDialog && (
-        <TodoistImportDialog
-          dialog={todoistImportDialog}
-          clients={clients}
-          projects={projects}
-          onClose={() => setTodoistImportDialog(null)}
-          onImport={async imports => {
-            await window.api.importCompletedTodoistTasks(imports.map(item => ({
-              todoistTaskId: item.id,
-              projectId: item.projectId,
-              date: item.date,
-              hours: item.hours,
-              titleSnapshot: item.content || item.title || null,
-              importedAt: new Date().toISOString(),
-            })));
-            await load();
-            loadProjectTotals().then(setProjectTotals);
-            onEntryChange?.();
-            setTodoistImportDialog(null);
-          }}
-        />
-      )}
     </div>
   );
 }
@@ -558,19 +513,13 @@ function InsightRow({ title, value, meta, color }) {
   );
 }
 
-// Le righe dei mismatch tengono le informazioni nella stessa posizione di
-// "Blocchi pianificati senza azioni": identità nel titolo, contesto nel meta
-// (slot compreso — nel titolo verrebbe troncato coi titoli lunghi dei task),
-// e la colonna destra riservata alle ore. Prima lì stava lo slot: occupava lo
-// slot ottico del numero senza esserlo, ed era la ragione per cui i due
-// pannelli si leggevano in due modi diversi a parità di layout.
+// Identità nel titolo, contesto (slot compreso: nel titolo verrebbe troncato) nel meta,
+// colonna destra riservata alle ore.
 const metaLine = (...parts) => parts.filter(Boolean).join(' · ');
 const slotLabel = item => SLOT_LABELS[item.slot] ?? item.slot ?? '';
 
-// Righe mostrate per gruppo di mismatch e nel pannello dei blocchi senza
-// azioni; le altre si dichiarano in coda.
+// Righe mostrate per gruppo di mismatch; le altre si dichiarano in coda.
 const MISMATCH_VISIBLE = 4;
-const READY_VISIBLE = 8;
 
 // L'intestazione conta tutti gli elementi: quelli non mostrati vanno dichiarati.
 function HiddenRows({ count }) {

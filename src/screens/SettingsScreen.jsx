@@ -24,7 +24,6 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
   });
   const [updateStatus, setUpdateStatus] = useState(null);
   const [updateBusy, setUpdateBusy] = useState(false);
-  const [cliInstalled, setCliInstalled] = useState(false);
   const [mcpCodexInstalled, setMcpCodexInstalled] = useState(false);
   const [mcpDesktopInstalled, setMcpDesktopInstalled] = useState(false);
   const [mcpClaudeCodeInstalled, setMcpClaudeCodeInstalled] = useState(false);
@@ -50,7 +49,6 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
     window.api.getDbPath().then(p => setDbPath(p || ''));
     window.api.getToolInstallInfo?.().then(info => setToolInstallInfo(info || null));
     window.api.getTodoistToken().then(t => setTodoistTokenState(t || ''));
-    window.api.checkCliInstalled().then(v => setCliInstalled(!!v));
     window.api.checkMcpCodexInstalled().then(v => setMcpCodexInstalled(!!v));
     window.api.checkMcpDesktopInstalled().then(v => setMcpDesktopInstalled(!!v));
     window.api.checkMcpClaudeCodeInstalled().then(v => setMcpClaudeCodeInstalled(!!v));
@@ -89,17 +87,6 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
       setMcpDesktopInstalled(true);
     } else {
       window.alert(`Configurazione Claude Desktop non riuscita:\n${result?.error || 'Errore sconosciuto'}`);
-    }
-  }
-
-  async function handleInstallCli() {
-    setBusy(true);
-    const result = await window.api.installCli();
-    setBusy(false);
-    if (result?.ok) {
-      setCliInstalled(true);
-    } else {
-      window.alert(`Installazione CLI non riuscita:\n${result?.error || 'Errore sconosciuto'}`);
     }
   }
 
@@ -416,18 +403,7 @@ export default function SettingsScreen({ theme, setTheme, onDataChange, slotCapa
           </button>
         </div>
       </Section>
-      <Section title="CLI e MCP">
-        <Row
-          label="Installa CLI"
-          description={
-            cliInstalled
-              ? `Comando timebox disponibile in ${toolInstallInfo?.installDir || 'directory utente'} · porta HTTP: 37373`
-              : `Installa il comando timebox in ${toolInstallInfo?.pathHint || 'una directory utente'} per accedere da terminale (richiede app aperta)`
-          }
-          buttonLabel={cliInstalled ? '✓ Installata' : 'Installa…'}
-          onClick={handleInstallCli}
-          disabled={busy || cliInstalled}
-        />
+      <Section title="MCP">
         <Row
           label="Configura Codex"
           description={

@@ -232,21 +232,6 @@
       const weekAreaTargets = []; // append-only, come la tabella week_area_targets
       const settings = { slotCapacityHours: '4' };
       const mobileMock = { enabled: false, hasToken: false };
-      let todoistImports = [
-        { todoistTaskId:'ti1', projectId:'p1', titleSnapshot:'Revisione mockup homepage',   date:pd(0), hours:2,   note:'Feedback cliente incluso', importedAt:new Date(Date.now()-6*864e5).toISOString() },
-        { todoistTaskId:'ti2', projectId:'p3', titleSnapshot:'Articolo newsletter maggio',   date:pd(0), hours:2.5, note:'', importedAt:new Date(Date.now()-6*864e5).toISOString() },
-        { todoistTaskId:'ti3', projectId:'p2', titleSnapshot:'Setup endpoint autenticazione',date:pd(1), hours:3.5, note:'', importedAt:new Date(Date.now()-5*864e5).toISOString() },
-        { todoistTaskId:'ti4', projectId:'p6', titleSnapshot:'Palette colori brand',         date:pd(1), hours:1,   note:'', importedAt:new Date(Date.now()-5*864e5).toISOString() },
-        { todoistTaskId:'ti5', projectId:'p4', titleSnapshot:'Grafici dashboard overview',   date:pd(3), hours:2,   note:'Iterazione 2', importedAt:new Date(Date.now()-3*864e5).toISOString() },
-      ];
-      const completedTodoistTasks = [
-        { id:'ct1', projectId:'p1', content:'Revisione finale homepage',        hours:2,    estimatedHours:2,    completedDate:localD(0), completed:true },
-        { id:'ct2', projectId:'p2', content:'Verifica errori autenticazione',   hours:null, estimatedHours:null, completedDate:localD(0), completed:true },
-        { id:'ct3', projectId:'p3', content:'Correzioni articolo newsletter',   hours:0.5,  estimatedHours:0.5,  completedDate:localD(1), completed:true },
-        { id:'ct4', projectId:'p4', content:'Integrazione API dati sensori',    hours:2,    estimatedHours:2,    completedDate:localD(1), completed:true },
-        { id:'ct5', projectId:'p6', content:'Bozze logo varianti',              hours:1.5,  estimatedHours:2,    completedDate:localD(2), completed:true },
-        { id:'ct6', projectId:'p7', content:'Corso TypeScript avanzato',        hours:1,    estimatedHours:1,    completedDate:localD(2), completed:true },
-      ];
       window.api = {
         getClients: async () => CLIENTS, saveClient: async () => {}, deleteClient: async () => {},
         getProjects: async () => PROJECTS, saveProject: async () => {}, deleteProject: async () => {},
@@ -325,37 +310,6 @@
         },
         getAllTodoistCache: async () => [],
         setTodoistCache: async () => {},
-        getTodoistImports: async (from, to) => todoistImports.filter(item => item.date >= from && item.date <= to),
-        saveTodoistImport: async (item) => { if (!todoistImports.some(existing => existing.todoistTaskId === item.todoistTaskId)) todoistImports.push(item); },
-        updateTodoistImport: async (item) => {
-          const index = todoistImports.findIndex(existing => existing.todoistTaskId === item.todoistTaskId);
-          if (index < 0) return { updated:false };
-          todoistImports[index] = { ...todoistImports[index], ...item };
-          return { updated:true };
-        },
-        deleteTodoistImport: async (todoistTaskId) => {
-          const before = todoistImports.length;
-          todoistImports = todoistImports.filter(item => item.todoistTaskId !== todoistTaskId);
-          return { deleted:todoistImports.length < before };
-        },
-        importCompletedTodoistTasks: async (items) => {
-          let importedCount = 0;
-          let importedHours = 0;
-          for (const item of items) {
-            if (!(item.hours > 0) || todoistImports.some(existing => existing.todoistTaskId === item.todoistTaskId)) continue;
-            todoistImports.push({ note:'', ...item });
-            const existing = entries.find(entry => entry.projectId === item.projectId && entry.date === item.date);
-            if (existing) {
-              existing.hours += item.hours;
-              existing.billed = false;
-            } else {
-              entries.push({ id:crypto.randomUUID(), projectId:item.projectId, date:item.date, hours:item.hours, billableHours:null, billed:false });
-            }
-            importedCount++;
-            importedHours += item.hours;
-          }
-          return { importedCount, importedHours };
-        },
         getDayInsights: async (date) => ({
           date,
           syncedAt: new Date().toISOString(),
@@ -385,30 +339,12 @@
             tasksOutsidePlannedArea: [],
             tasksOverReservedCapacity: [],
           },
-          readyBlocks: {
-            counts: { groups: 1, projectsWithReadyTasks: 1, projectsWithoutReadyTasks: 1 },
-            groups: [{
-              slot: 'pm',
-              areaId: 'c2',
-              area: 'The Blog',
-              blockHours: 2.5,
-              trackedHours: 0,
-              availableHours: 2.5,
-              estimatedHours: 1,
-              missingHours: 1.5,
-              reason: 'insufficient_tasks',
-              projects: [
-                { projectId: 'p3', project: 'Monthly Articles', taskCount: 1, estimatedHours: 1, hasReadyTasks: true, tasks: [] },
-              ],
-            }],
-          },
           mismatches: {
             totals: { plannedCapacity: 6, trackedHours: 3.5, residualCapacity: 2.5, estimatedHours: 4 },
             counts: {
               tasksWithoutTimeboxProject: 1,
               tasksOutsidePlannedArea: 1,
               tasksOverBlockCapacity: 1,
-              blocksWithoutReadyTasks: 1,
               estimatedBeyondResidualCapacity: 1,
             },
             mismatches: {
@@ -421,39 +357,19 @@
               tasksOverBlockCapacity: [
                 { title: 'Refactor modulo export', area: 'GreenTech SA', project: 'Dashboard emissioni', slot: 'pm', estimatedHours: 2, availableBeforeTask: 1, blockHours: 2.5, overflowHours: 1 },
               ],
-              blocksWithoutReadyTasks: [{
-                slot: 'pm',
-                areaId: 'c2',
-                area: 'The Blog',
-                blockHours: 2.5,
-                trackedHours: 0,
-                availableHours: 2.5,
-                estimatedHours: 1,
-                missingHours: 1.5,
-                reason: 'insufficient_tasks',
-              }],
               estimatedBeyondResidualCapacity: { estimatedHours: 4, residualCapacity: 2.5, overflowHours: 1.5 },
             },
           },
         }),
         syncTodoist: async () => ({ byDate: {} }),
-        getCompletedTodoistTasks: async (_projects, dates) => ({
-          tasks: completedTodoistTasks.filter(task =>
-            dates.includes(task.completedDate) &&
-            !todoistImports.some(item => item.todoistTaskId === task.id)
-          ),
-        }),
         importTodoistProjects: async () => ({ added: 0, missingInTodoist: [] }),
         getHttpPort: async () => 37373,
         getToolInstallInfo: async () => ({
           platform: 'browser',
           installDir: '~/.local/bin',
-          cliPath: '~/.local/bin/timebox',
           mcpPath: '~/.local/bin/timebox-mcp',
           pathHint: '~/.local/bin',
         }),
-        checkCliInstalled: async () => false,
-        installCli: async () => ({ ok: true }),
         checkMcpServerInstalled: async () => false,
         installMcpServer: async () => ({ ok: true }),
         checkMcpCodexInstalled: async () => false,

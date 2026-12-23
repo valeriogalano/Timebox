@@ -4,7 +4,7 @@
 >
 > **Vibe coding project.** This project is developed through iterative, AI-assisted coding: the human steers intent and product decisions, while AI agents write and revise much of the implementation. It works and has tests, but expect fast evolution and rough edges.
 
-Timebox is a local-first desktop app for personal capacity planning. It is macOS-first in daily use, with packaging scripts and platform-aware local tooling for Windows and Linux where Electron supports the workflow. It combines a weekly timeblocking board, per-project time tracking, optional billable-hour review for client work, budget and capacity alerts, Todoist task sync, a local HTTP API, a standalone CLI, and an MCP server for coding agents.
+Timebox is a local-first desktop app for personal capacity planning. It is macOS-first in daily use, with packaging scripts and platform-aware local tooling for Windows and Linux where Electron supports the workflow. It combines a weekly timeblocking board, per-project time tracking, optional billable-hour review for client work, budget and capacity alerts, Todoist task sync, a local HTTP API, and an MCP server for coding agents.
 
 **Stack:** Electron 44 · React 18 · Vite 8 · better-sqlite3 13
 
@@ -20,7 +20,6 @@ Timebox is a local-first desktop app for personal capacity planning. It is macOS
 - [Local Data and Privacy](#local-data-and-privacy)
 - [Database Schema](#database-schema)
 - [HTTP API](#http-api)
-- [CLI](#cli)
 - [MCP Server](#mcp-server)
 - [Build and Packaging](#build-and-packaging)
 - [Development Notes](#development-notes)
@@ -112,7 +111,7 @@ The primary screen combines planning and tracking:
 
 ### Giorno (day)
 
-The Giorno screen shows one day: the plan by slot and the hours worked (one row per project), plus two diagnostics from the same logic as the MCP tools: planned blocks still missing ready Todoist work, and sync mismatches. It opens on today and can move to other days.
+The Giorno screen shows one day: the plan by slot and the hours worked (one row per project), plus the sync mismatches, from the same logic as the MCP tools. It opens on today and can move to other days.
 
 ### Andamento (progress)
 
@@ -129,10 +128,6 @@ The Rendiconto screen is a supporting workflow for billable areas, not the cente
 ### Registro (entries)
 
 The Registro screen is a tabular log of tracked work. It supports date, area, and project filters; inline editing; billed-state changes; deletion; and live totals for the active filter.
-
-### Import Todoist
-
-The Import Todoist screen lists the completed Todoist tasks imported into the timesheet, grouped by date. A row can be corrected (date, project, hours, note), which moves its hours, or deleted, which removes them.
 
 ### Aree (areas)
 
@@ -158,7 +153,7 @@ Impostazioni covers:
 
 - Appearance: light, dark, or system theme.
 - Todoist: API token storage, debug logging, and project import.
-- CLI and MCP installation for local tools and agents.
+- MCP installation for local agents.
 - Database path, selecting an existing `.db`, creating a new database, and saving a database copy.
 - Data reset and demo-data seeding.
 - Update status and update installation in packaged builds.
@@ -183,7 +178,7 @@ Timebox reads open Todoist tasks through the Todoist REST API v1.
 6. Results are cached in `todoist_cache`, one row per date.
 7. Matched tasks appear as blue overlays on planned blocks; leftover task time appears in Extra.
 
-Todoist tasks are shown only for today and future days in the weekly view. Past cached data remains available in the Import Todoist screen.
+Todoist tasks are shown only for today and future days in the weekly view.
 
 ### Product decision: no explicit Todoist-to-project mapping
 
@@ -209,7 +204,7 @@ Timebox is local-first:
 - The SQLite database stays on the user's machine unless the user copies it elsewhere.
 - Todoist tokens are encrypted with Electron `safeStorage`.
 - The HTTP bridge binds to `127.0.0.1:37373` and exists only while the app is open.
-- The CLI and MCP server talk only to that local HTTP bridge.
+- The MCP server talks only to that local HTTP bridge.
 - Todoist sync stores only the task data needed by Timebox in the local cache.
 
 Do not publish personal databases, exports, screenshots, Todoist tokens, or real client data in issues, releases, or support requests.
@@ -283,56 +278,23 @@ curl -X POST http://127.0.0.1:37373/log \
 
 ---
 
-## CLI
-
-The installable CLI is `cli/standalone.js`. It has no npm runtime dependencies and requires the app to be open.
-
-Install it from **Settings -> CLI and MCP -> Install CLI**. In development the generated command points to the repository file; in packaged builds it points to the bundled `timebox` resource.
-
-The app installs commands in a user-writable directory:
-
-```text
-macOS/Linux: ~/.local/bin
-Windows:     %APPDATA%\Timebox\bin
-```
-
-Add that directory to `PATH` if your shell cannot find `timebox` after installation. Existing macOS installs in `/usr/local/bin` are still detected, but new installs use the per-user directory.
-
-| Command | Description |
-|---|---|
-| `timebox today [--date YYYY-MM-DD]` | Logged hours for a day. |
-| `timebox week [--offset N]` | Weekly summary. |
-| `timebox projects [--area <name>] [--client <name>] [--all]` | Project list. |
-| `timebox entries --from YYYY-MM-DD [--to YYYY-MM-DD] [--area <name>] [--project <name>]` | Logged entries in a date range. |
-| `timebox areas` | Area list. |
-| `timebox clients` | Alias for areas in older workflows. |
-| `timebox status` | Today, week, and alerts. |
-| `timebox log <project> <hours>` | Log or replace hours. |
-
-All commands support `--json`. `timebox log` also supports `--date`, `--add`, and `--billable`.
-
-```bash
-timebox today
-timebox week --offset -1
-timebox log "website" 2:30
-timebox log "website" 1 --add
-timebox projects --json
-```
-
-Use `TIMEBOX_PORT=37373` to target a non-default local port.
-
----
-
 ## MCP Server
 
 The MCP server is `cli/mcp-server.js`. It speaks JSON-RPC over stdio, requires the Timebox app to be open, and communicates only with the local HTTP API.
 
-Install it from **Settings -> CLI and MCP**. The app can install:
+Install it from **Settings -> MCP**. The app can install:
 
 - the `timebox-mcp` executable;
 - a Codex MCP config;
 - a Claude Code MCP config;
 - a Claude Desktop MCP config on macOS.
+
+The command goes in a user-writable directory (existing macOS installs in `/usr/local/bin` are still detected):
+
+```text
+macOS/Linux: ~/.local/bin
+Windows:     %APPDATA%\Timebox\bin
+```
 
 Codex and Claude Code are configured with the absolute path to the installed `timebox-mcp` command. Claude Desktop automatic config currently targets the macOS config file; on Windows and Linux, use your client-specific MCP configuration and point it at the installed command path shown in Settings.
 
@@ -355,7 +317,6 @@ Exposed tools:
 | `today` | Logged hours for a day. |
 | `day_summary` | Daily plan/tracking summary with planned blocks, tracked work, residual capacity, and extra work. |
 | `day_free_capacity` | Daily free-capacity analysis after planned blocks, tracked hours, and imported Todoist tasks. |
-| `day_ready_blocks` | Blocks that still need enough ready Todoist intention, grouped by area/project. |
 | `todoist_imported_tasks` | Imported Todoist tasks for a day, with match status and Timebox mapping. |
 | `day_mismatches` | Operational mismatches between Timebox planning and imported Todoist tasks. |
 | `week` | Weekly summary. |
@@ -393,9 +354,8 @@ These tools are the MCP-oriented daily layer on top of the weekly board and Todo
 | `day_summary` | `{ date? }` | Planned capacity, tracked hours, residual capacity, per-slot block source (`template` or `override`) with the hours of each slot's blocks that tracked work covers, the day's tracked entries, and extra work by area. |
 | `plan_vs_tracked` | `{ from, to? }` | Per day, block slot and area: planned and covered hours. Per day: worked and extra hours. Totals over the range. |
 | `day_free_capacity` | `{ date? }` | Split between capacity still reserved to planned areas and capacity that is truly free after tracked work and imported Todoist tasks. |
-| `day_ready_blocks` | `{ date? }` | AM/PM blocks that still lack enough ready Todoist work, grouped by area and then by Timebox project. |
 | `todoist_imported_tasks` | `{ date? }` | Imported tasks with Todoist project, matched Timebox project, area, slot, due date, estimate, and match status. |
-| `day_mismatches` | `{ date? }` | Unmapped tasks, tasks outside planned areas, tasks over block capacity, and blocks with insufficient ready-task coverage. |
+| `day_mismatches` | `{ date? }` | Unmapped tasks, tasks outside planned areas, tasks over block capacity, and estimates beyond the day's residual capacity. |
 
 All `date` inputs use `YYYY-MM-DD` and default to today when omitted.
 
@@ -416,7 +376,6 @@ All `date` inputs use `YYYY-MM-DD` and default to today when omitted.
 ```text
 day_summary({ "date": "2026-06-17" })
 day_free_capacity({ "date": "2026-06-17" })
-day_ready_blocks({ "date": "2026-06-17" })
 todoist_imported_tasks({ "date": "2026-06-17" })
 day_mismatches({ "date": "2026-06-17" })
 log_hours({ "project": "website", "hours": "2:30", "date": "2026-06-17" })
@@ -426,9 +385,8 @@ log_hours({ "project": "website", "hours": "2:30", "date": "2026-06-17" })
 
 1. Review the plan source and residual capacity with `day_summary`.
 2. Check whether the remaining time is really free or still reserved with `day_free_capacity`.
-3. Inspect missing next actions with `day_ready_blocks`.
-4. Audit imported Todoist data with `todoist_imported_tasks`.
-5. Use `day_mismatches` when tasks do not fit the planned blocks cleanly.
+3. Audit imported Todoist data with `todoist_imported_tasks`.
+4. Use `day_mismatches` when tasks do not fit the planned blocks cleanly.
 
 ---
 
@@ -460,7 +418,7 @@ Local commits do not build or publish anything. The CI workflow runs on pull req
 - `window.api` exists only in Electron and is exposed by `preload.js`.
 - `index.html` includes a browser-only mock `window.api` for quick Vite previews and browser-based tests. Do not remove it.
 - `cli/index.js` is the developer CLI that accesses SQLite directly through `better-sqlite3`.
-- `cli/standalone.js` and `cli/mcp-server.js` use only built-in Node modules and the HTTP bridge, so they run as single files outside the app.
+- `cli/mcp-server.js` uses only built-in Node modules and the HTTP bridge, so it runs as a single file outside the app.
 - `npm test` runs the `node --test` suites and then the component tests with Vitest. No rebuild is needed before or after.
 
 ```bash

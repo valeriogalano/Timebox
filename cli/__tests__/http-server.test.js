@@ -178,26 +178,6 @@ describe('HTTP server', () => {
     assert.equal(body.reservedWithoutTasks[1].reason, 'no_tasks');
   });
 
-  it('GET /day-ready-blocks for custom Todoist cache → groups uncovered blocks by area and project', async () => {
-    setTodoistCache('2020-01-08', [
-      { id: 'rb1', projectId: 'p4', content: 'Sensor triage', hours: 1, slot: 'am' },
-      { id: 'rb2', content: 'Inbox follow-up', hours: 1, slot: 'pm', todoistProjectName: 'Inbox' },
-    ], '2026-06-17T09:00:00.000Z');
-
-    const { status, body } = await get(port, '/day-ready-blocks?date=2020-01-08');
-    assert.equal(status, 200);
-    assert.equal(body.date, '2020-01-08');
-    assert.equal(body.counts.groups, 2);
-    assert.equal(body.groups[0].area, 'GreenTech SA');
-    assert.equal(body.groups[0].projects[0].project, 'Dashboard MVP');
-    assert.equal(body.groups[0].projects[0].taskCount, 1);
-    assert.equal(body.groups[0].projects[0].estimatedHours, 1);
-    assert.ok(body.groups[0].projects.some(project => project.project === 'Mobile App' && project.taskCount === 0));
-    assert.equal(body.groups[1].area, 'Studio Nova');
-    assert.equal(body.groups[1].projects[0].project, 'Brand Identity');
-    assert.equal(body.groups[1].projects[0].taskCount, 0);
-  });
-
   it('GET /todoist-imported for seeded Tuesday → imported tasks with project, area and match status', async () => {
     const seededDate = previousWeekDate(1);
     const { status, body } = await get(port, `/todoist-imported?date=${seededDate}`);
@@ -235,7 +215,6 @@ describe('HTTP server', () => {
     assert.equal(body.counts.tasksWithoutTimeboxProject, 1);
     assert.equal(body.counts.tasksOutsidePlannedArea, 1);
     assert.equal(body.counts.tasksOverBlockCapacity, 1);
-    assert.ok(body.counts.blocksWithoutReadyTasks >= 1, 'has uncovered planned blocks');
     assert.equal(body.counts.estimatedBeyondResidualCapacity, 1);
     assert.equal(body.mismatches.tasksWithoutTimeboxProject[0].title, 'Unmapped inbox task');
     assert.equal(body.mismatches.tasksOutsidePlannedArea[0].area, 'The Blog');
@@ -289,10 +268,6 @@ describe('HTTP server', () => {
     // groups only ever look at matched tasks.
     assert.equal(body.counts.tasksOutsidePlannedArea, 0);
     assert.equal(body.counts.tasksOverBlockCapacity, 0);
-
-    const { status: rbStatus, body: rb } = await get(port, '/day-ready-blocks?date=2020-01-01');
-    assert.equal(rbStatus, 200);
-    assert.ok(rb.groups.every(group => group.projects.every(p => p.taskCount === 0)), 'unmatched task does not fill any block');
   });
 
   it('GET /day/insights → aggregates GUI-ready daily diagnostics', async () => {
@@ -306,10 +281,8 @@ describe('HTTP server', () => {
     assert.equal(body.date, '2020-01-08');
     assert.equal(body.syncedAt, '2026-06-17T09:00:00.000Z');
     assert.equal(body.freeCapacity.totals.estimatedHours, 2);
-    assert.equal(body.readyBlocks.counts.groups, 2);
+    assert.equal(body.readyBlocks, undefined);
     assert.equal(body.mismatches.counts.tasksWithoutTimeboxProject, 1);
-    assert.ok(Array.isArray(body.readyBlocks.groups), 'ready block groups are available');
-    assert.ok(body.mismatches.mismatches.blocksWithoutReadyTasks.length >= 1, 'uncovered blocks are available');
   });
 
   it('GET /week → has 7 days and total', async () => {

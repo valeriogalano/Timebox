@@ -145,10 +145,8 @@ function mergeProjectEntries(fromId, toId, deleteSource = true) {
         db.prepare('UPDATE entries SET projectId = ? WHERE id = ?').run(toId, e.id);
       }
     }
-    // The import ledger follows the hours: left on the source it is deleted with
-    // it (ON DELETE CASCADE), the task looks never imported and the next
-    // "Importa completati" adds its hours a second time. Undoing an import must
-    // also find the entry where its hours now are.
+    // todoist_imports is history (the import was removed): left on the source,
+    // its rows would be deleted with it (ON DELETE CASCADE).
     db.prepare('UPDATE todoist_imports SET projectId = ? WHERE projectId = ?').run(toId, fromId);
     if (deleteSource) db.prepare('DELETE FROM projects WHERE id = ?').run(fromId);
   })();
@@ -377,178 +375,6 @@ function deleteEntry(id) {
 
 function normalizeEntry(row) {
   return { ...row, billed: row.billed === 1, billableHours: row.billableHours ?? null };
-}
-
-// ── Todoist imports ───────────────────────────────────────────────────────────
-function getTodoistImportIds(taskIds) {
-  if (!taskIds || taskIds.length === 0) return [];
-  const placeholders = taskIds.map(() => '?').join(',');
-  return db.prepare(`SELECT todoistTaskId FROM todoist_imports WHERE todoistTaskId IN (${placeholders})`)
-    .all(...taskIds)
-    .map(row => row.todoistTaskId);
-}
-
-function getTodoistImports(dateFrom, dateTo) {
-  return db.prepare(`
-    SELECT * FROM todoist_imports
-    WHERE date BETWEEN ? AND ?
-    ORDER BY date, importedAt
-  `).all(dateFrom, dateTo).map(normalizeTodoistImport);
-}
-
-function saveTodoistImport(todoistImport) {
-  db.prepare(`
-    INSERT INTO todoist_imports (todoistTaskId,projectId,date,hours,titleSnapshot,note,importedAt)
-    VALUES (@todoistTaskId,@projectId,@date,@hours,@titleSnapshot,@note,@importedAt)
-    ON CONFLICT(todoistTaskId) DO NOTHING
-  `).run(normalizeTodoistImportInput(todoistImport));
-}
-
-// todoist_imports.slot is unused (see entries.slot in db/schema.js): never read back.
-function normalizeTodoistImport({ slot, ...row }) {
-  return { ...row, note: row.note ?? '' };
-}
-
-function normalizeTodoistImportInput({ todoistTaskId, projectId, date, hours, titleSnapshot = null, note = null, importedAt }) {
-  return { todoistTaskId, projectId, date, hours, titleSnapshot, note, importedAt };
-}
-
-function addImportedHours(projectId, date, hours) {
-  if (!(hours > 0)) return;
-  const matches = db.prepare('SELECT * FROM entries WHERE projectId = ? AND date = ? ORDER BY rowid').all(projectId, date);
-  if (matches.length === 0) {
-    db.prepare(`
-      INSERT INTO entries (id,projectId,date,hours,billableHours,billed)
-      VALUES (?,?,?,?,?,?)
-    `).run(randomUUID(), projectId, date, hours, null, 0);
-    return;
-  }
-
-  const first = matches[0];
-  const existingHours = matches.reduce((sum, entry) => sum + entry.hours, 0);
-  const hasBillableOverride = matches.some(entry => entry.billableHours != null);
-  const existingBillable = hasBillableOverride
-    ? matches.reduce((sum, entry) => sum + (entry.billableHours ?? entry.hours), 0)
-    : null;
-  // the imported hours were never invoiced: an entry that grows is no longer
-  // billed, or those hours would vanish from Rendiconto (as in mergeBilled)
-  const billed = 0;
-  db.prepare(`
-    UPDATE entries
-    SET hours = ?, billableHours = ?, billed = ?
-    WHERE id = ?
-  `).run(existingHours + hours, existingBillable, billed, first.id);
-  const deleteEntryStmt = db.prepare('DELETE FROM entries WHERE id = ?');
-  for (const duplicate of matches.slice(1)) deleteEntryStmt.run(duplicate.id);
-}
-
-function subtractImportedHours(projectId, date, hours) {
-  if (!(hours > 0)) return;
-  const matches = db.prepare('SELECT * FROM entries WHERE projectId = ? AND date = ? ORDER BY rowid').all(projectId, date);
-  if (matches.length === 0) return;
-
-  const first = matches[0];
-  const existingHours = matches.reduce((sum, entry) => sum + entry.hours, 0);
-  const nextHours = Math.max(0, existingHours - hours);
-  const hasBillableOverride = matches.some(entry => entry.billableHours != null);
-  const existingBillable = hasBillableOverride
-    ? matches.reduce((sum, entry) => sum + (entry.billableHours ?? entry.hours), 0)
-    : null;
-  const deleteEntryStmt = db.prepare('DELETE FROM entries WHERE id = ?');
-
-  if (nextHours <= 0.001) {
-    for (const entry of matches) deleteEntryStmt.run(entry.id);
-    return;
-  }
-
-  // A billable override is an absolute value: adding imported hours leaves it
-  // alone, and so does removing them. An override below the worked hours was a
-  // reduction, so it is capped at the hours still worked (3.5h billable on an
-  // entry back to 3h becomes 3h). One at or above them is deliberate (a minimum,
-  // a round-up) and stays.
-  const nextBillable = existingBillable != null && existingBillable < existingHours - 0.001
-    ? Math.min(existingBillable, nextHours)
-    : existingBillable;
-  db.prepare(`
-    UPDATE entries
-    SET hours = ?, billableHours = ?
-    WHERE id = ?
-  `).run(nextHours, nextBillable != null && Math.abs(nextBillable - nextHours) > 0.001 ? nextBillable : null, first.id);
-  for (const duplicate of matches.slice(1)) deleteEntryStmt.run(duplicate.id);
-}
-
-function updateTodoistImport(todoistImport) {
-  return db.transaction(item => {
-    const current = db.prepare('SELECT * FROM todoist_imports WHERE todoistTaskId = ?').get(item.todoistTaskId);
-    if (!current) return { updated: false };
-
-    const previous = normalizeTodoistImport(current);
-    const next = normalizeTodoistImportInput({
-      ...previous,
-      ...item,
-      hours: Number(item.hours),
-    });
-    if (!(next.hours > 0)) return { updated: false, error: 'invalid_hours' };
-
-    // editing only the title or the note moves no hours: leave the entry, and
-    // its billed state, alone
-    const movesHours = previous.projectId !== next.projectId || previous.date !== next.date
-      || Math.abs(previous.hours - next.hours) > 0.001;
-    if (movesHours) {
-      subtractImportedHours(previous.projectId, previous.date, previous.hours);
-      addImportedHours(next.projectId, next.date, next.hours);
-    }
-
-    db.prepare(`
-      UPDATE todoist_imports
-      SET projectId = @projectId,
-          date = @date,
-          hours = @hours,
-          titleSnapshot = @titleSnapshot,
-          note = @note
-      WHERE todoistTaskId = @todoistTaskId
-    `).run(next);
-
-    return { updated: true };
-  })(todoistImport);
-}
-
-function deleteTodoistImport(todoistTaskId) {
-  return db.transaction(id => {
-    const current = db.prepare('SELECT * FROM todoist_imports WHERE todoistTaskId = ?').get(id);
-    if (!current) return { deleted: false };
-    const previous = normalizeTodoistImport(current);
-    subtractImportedHours(previous.projectId, previous.date, previous.hours);
-    db.prepare('DELETE FROM todoist_imports WHERE todoistTaskId = ?').run(id);
-    return { deleted: true };
-  })(todoistTaskId);
-}
-
-function importCompletedTodoistTasks(imports) {
-  const insertImport = db.prepare(`
-    INSERT INTO todoist_imports (todoistTaskId,projectId,date,hours,titleSnapshot,note,importedAt)
-    VALUES (@todoistTaskId,@projectId,@date,@hours,@titleSnapshot,@note,@importedAt)
-    ON CONFLICT(todoistTaskId) DO NOTHING
-  `);
-
-  return db.transaction(items => {
-    let importedCount = 0;
-    let importedHours = 0;
-
-    for (const item of items) {
-      if (!(item.hours > 0)) continue;
-      const normalized = normalizeTodoistImportInput(item);
-      const result = insertImport.run(normalized);
-      if (result.changes === 0) continue;
-
-      addImportedHours(normalized.projectId, normalized.date, normalized.hours);
-
-      importedCount++;
-      importedHours += normalized.hours;
-    }
-
-    return { importedCount, importedHours };
-  })(imports);
 }
 
 // ── Week Overrides ─────────────────────────────────────────────────────────────
@@ -916,7 +742,6 @@ module.exports = {
   getProjects, saveProject, deleteProject, hasProjectEntries, mergeProjectEntries, HasEntriesError,
   getRecurring, saveRecurring, replaceRecurringSlot, deleteRecurring, deleteRecurringByClient,
   getEntries, getProjectTotals, getProjectBillableTotals, saveEntry, deleteEntry,
-  getTodoistImportIds, getTodoistImports, saveTodoistImport, updateTodoistImport, deleteTodoistImport, importCompletedTodoistTasks,
   getWeekOverrides, getWeekOverridesRange, saveWeekOverride, deleteWeekOverride, freezeWeeksBeforeRecurringChange, toMonday,
   getWeekAreaStatuses, getWeekAreaStatusMap, saveWeekAreaStatus,
   getWeekAreaTargets, addWeekAreaTarget,

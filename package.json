@@ -83,10 +83,6 @@
     ],
     "extraResources": [
       {
-        "from": "cli/standalone.js",
-        "to": "timebox"
-      },
-      {
         "from": "cli/mcp-server.js",
         "to": "timebox-mcp"
       }

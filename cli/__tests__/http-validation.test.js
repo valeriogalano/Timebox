@@ -48,7 +48,7 @@ describe('HTTP input validation', () => {
   after(() => server.close());
 
   it('the day endpoints refuse a date that is not a day', async () => {
-    for (const path of ['/today', '/day-summary', '/day-free-capacity', '/day-ready-blocks',
+    for (const path of ['/today', '/day-summary', '/day-free-capacity',
       '/todoist-imported', '/day-mismatches', '/day/insights']) {
       const res = await call(port, 'GET', `${path}?date=tomorrow`);
       assert.equal(res.status, 400, path);

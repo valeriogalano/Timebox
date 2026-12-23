@@ -54,7 +54,7 @@ Un tetto di ore, in tre forme:
 
 Si impostano in Aree. Ogni tetto si misura su due conteggi, ore lavorate e ore fatturabili (queste solo nelle aree a ore); le soglie usano il peggiore e, quando i due differiscono, ogni numero porta la sua etichetta ("lavorate" o "fatt."). Un numero senza etichetta sono ore lavorate. Le barrette del tetto si accendono al 50%, all'80% e al 100%.
 
-I tetti settimanali si giudicano sul **previsto**: il fatto più i blocchi rimasti. Per un'area il ⚠ scatta quando il previsto supera il tetto; per un progetto vale solo il fatto, perché il piano è per area. I tetti cumulativi si leggono in Andamento → In prospettiva. Settimana mostra un banner quando un tetto è superato (o, per il limite settimanale dell'area, quando lo supera il piano mentre il fatto ci sta ancora). Lo stesso avviso "a rischio" arriva anche da `status` (CLI e MCP), accanto a quelli che scattano a fatto già all'80% del tetto.
+I tetti settimanali si giudicano sul **previsto**: il fatto più i blocchi rimasti. Per un'area il ⚠ scatta quando il previsto supera il tetto; per un progetto vale solo il fatto, perché il piano è per area. I tetti cumulativi si leggono in Andamento → In prospettiva. Settimana mostra un banner quando un tetto è superato (o, per il limite settimanale dell'area, quando lo supera il piano mentre il fatto ci sta ancora). Lo stesso avviso "a rischio" arriva anche da `status` (MCP), accanto a quelli che scattano a fatto già all'80% del tetto.
 
 ### Stato dell'area
 
@@ -94,7 +94,17 @@ Le ore lavorate si registrano senza fascia: c'è una registrazione per progetto 
 
 ## Schermate
 
-L'ordine è quello della sidebar. ⌘1…⌘9 aprono le prime nove; Q apre il QuickLog, dove si scrive `Acme +1h` per aggiungere ore a un progetto; ? mostra le scorciatoie. In Settimana, Giorno, Andamento e Rendiconto il periodo si sceglie nella barra in alto, accanto al titolo: ‹ › per spostarsi, "Oggi" per tornare a quello corrente.
+L'ordine è quello della sidebar. ⌘1…⌘9 le aprono; Q apre il QuickLog, dove si scrive `Acme +1h` per aggiungere ore a un progetto; ? mostra le scorciatoie. In Settimana, Giorno, Andamento e Rendiconto il periodo si sceglie nella barra in alto, accanto al titolo: ‹ › per spostarsi, "Oggi" per tornare a quello corrente; in Settimana e Giorno anche ⇧← e ⇧→.
+
+### Settimana
+
+La griglia della settimana: pianificare e registrare nello stesso posto. Risponde a: cosa è previsto ogni giorno, quanto ho fatto e dove devo intervenire.
+
+- **Prima riga.** Sincronizzazione Todoist per oggi e i giorni futuri, badge "Δ template" e "Ripristina template" (solo se la settimana ha override). A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
+- **Controlli.** Pianificazione Completa / Compatta / Nascosta (⌘⇧P), Progetti lavorati / Tutti i progetti (⌘⇧H), Ore lavorate / fatturabili (⌘⇧V).
+- **Riepilogo settimana / area.** Per area, fatto su piano, richiudibile.
+- **Pianificato.** I blocchi per giorno e fascia: si aggiungono, si cambiano, si trascinano. Il weekend si pianifica come gli altri giorni. Sotto, la riga Extra e la riga Bilancio: ore fatte dentro le aree pianificate sul piano del giorno, con "+N extra" per le ore fuori piano e "+N" tratteggiato per la pianificazione sopra il template.
+- **Ore per progetto.** Una riga per progetto, una cella per giorno, modificabile (`1h 30m`; `1:30` e `90` funzionano come scorciatoie di scrittura). Il totale del giorno ha ▴ / ▾ sul piano.
 
 ### Giorno
 
@@ -102,19 +112,8 @@ Un giorno alla volta. Risponde a: cosa ho pianificato oggi, cosa ho fatto, cosa 
 
 - **Piano.** I blocchi del giorno per fascia, con la barra di capacità; si trascinano fra le fasce e la modifica è un override per quel giorno. Sotto, "Extra / fuori piano": ore fatte o task Todoist su aree senza blocco.
 - **Ore.** Una riga per progetto: le ore lavorate del giorno, con il selettore Lavorate / Fatturabili e quello Progetti lavorati / Tutti i progetti (⌘⇧H).
-- **Blocchi pianificati senza azioni.** Blocchi che nessun task Todoist copre. Ogni riga è area e fascia; il numero a destra sono le ore scoperte (disponibili meno stimate dai task). Per oggi non compaiono le fasce già finite (Mattina fino alle 13, Pomeriggio fino alle 18).
 - **Mismatch dopo sync.** Task Todoist che non tornano col piano: non mappati (nessun progetto Timebox con quel nome), fuori pianificazione (area senza blocco in quella fascia), oltre blocco (stima più grande delle ore libere del blocco), stime oltre il piano rimasto (le stime del giorno superano il piano che resta, cioè i blocchi meno le ore già fatte).
-- **Aggiorna / Importa completati.** Il primo scarica da Todoist i task del giorno; il secondo porta nel timesheet i task completati.
-
-### Settimana
-
-La griglia della settimana: pianificare e registrare nello stesso posto. Risponde a: cosa è previsto ogni giorno, quanto ho fatto e dove devo intervenire.
-
-- **Prima riga.** Sincronizzazione Todoist per oggi e i giorni futuri, importazione dei completati, badge "Δ template" e "Ripristina template" (solo se la settimana ha override). A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
-- **Controlli.** Pianificazione Completa / Compatta / Nascosta (⌘⇧P), Progetti lavorati / Tutti i progetti (⌘⇧H), Ore lavorate / fatturabili (⌘⇧V).
-- **Riepilogo settimana / area.** Per area, fatto su piano, richiudibile.
-- **Pianificato.** I blocchi per giorno e fascia: si aggiungono, si cambiano, si trascinano. Il weekend si pianifica come gli altri giorni. Sotto, la riga Extra e la riga Bilancio: ore fatte dentro le aree pianificate sul piano del giorno, con "+N extra" per le ore fuori piano e "+N" tratteggiato per la pianificazione sopra il template.
-- **Ore per progetto.** Una riga per progetto, una cella per giorno, modificabile (`1h 30m`; `1:30` e `90` funzionano come scorciatoie di scrittura). Il totale del giorno ha ▴ / ▾ sul piano.
+- **Aggiorna.** Scarica da Todoist i task del giorno. Accanto c'è l'ora dell'ultimo aggiornamento, con la data se non è di oggi.
 
 ### Andamento
 
@@ -131,32 +130,28 @@ Il confronto fra quello che era previsto e quello che è successo, in tre lenti.
   - *Taratura del template*: vedi il concetto.
 - **In prospettiva.** I tetti cumulativi (limiti globali delle aree, budget totali dei progetti) bastano? Per ciascuno: consumato, residuo e in quale fascia di tempo si esaurisce (entro 1, 2, 4, 8 settimane, oltre) al ritmo misurato. Il ritmo misurato è la media settimanale delle ore lavorate nelle ultime 4 settimane chiuse (per un tetto nato da poco conta solo da quando c'è lavoro; la riga dichiara "ritmo su N settimane"). "Fermo" vuol dire nessuna ora nella finestra: nessun esaurimento prevedibile. Dove esiste, la riga mostra anche le ore di template a settimana. Un budget di progetto dentro un'area con limite globale compare nelle righe ma non nei totali, per non contarlo due volte.
 
-### Ricorrenza
+### Rendiconto
 
-Il template: una griglia giorno per fascia dove si aggiungono, spostano, duplicano e tolgono i blocchi, con la barra di capacità per fascia. In fondo, il totale della settimana e le ore per area. Ogni modifica congela prima le settimane passate.
-
-### Aree
-
-Aree e progetti. Per area: nome, colore, stato di default, limite ore (cadenza Nessuna / Settimanale / Globale e ore massime), tipo di compenso (Nessuno / a ore / fisso) e tariffa oraria. Per progetto: descrizione, budget totale, ore settimanali, prezzo a corpo, spostamento in un'altra area, archivio (le ore restano) e ordinamento. Un'area o un progetto con ore registrate non si elimina senza prima archiviarlo o spostare le ore.
+Le ore da fatturare, per mese, trimestre o fra due date (Mese / Trimestre / Date nella barra in alto). In testa Da fatturare, Fatturate e Fatturabili totali (con il valore in euro dove c'è una tariffa); sotto, un blocco per area a ore con i progetti e le registrazioni. Si segna fatturata una riga o tutte insieme; "Rimuovi fatturazione" le rimette da fatturare. Le aree a compenso fisso compaiono solo come riga di riepilogo.
 
 ### Registro
 
 Tutte le registrazioni di un intervallo (da inizio mese a oggi, all'apertura), filtrabili per area e progetto. Il filtro progetti elenca solo quelli con ore nell'intervallo, raggruppati per area; gli archiviati portano la scritta "(archiviato)". Con la matita si modificano data, progetto, ore lavorate, ore fatturabili e stato fatturato; il cestino elimina, dopo una conferma. Risponde a: cosa ho registrato davvero.
 
-### Rendiconto
+### Aree
 
-Le ore da fatturare, per mese, trimestre o fra due date (Mese / Trimestre / Date nella barra in alto). In testa Da fatturare, Fatturate e Fatturabili totali (con il valore in euro dove c'è una tariffa); sotto, un blocco per area a ore con i progetti e le registrazioni. Si segna fatturata una riga o tutte insieme; "Rimuovi fatturazione" le rimette da fatturare. Le aree a compenso fisso compaiono solo come riga di riepilogo.
+Aree e progetti. Per area: nome, colore, stato di default, limite ore (cadenza Nessuna / Settimanale / Globale e ore massime), tipo di compenso (Nessuno / a ore / fisso) e tariffa oraria. Per progetto: descrizione, budget totale, ore settimanali, prezzo a corpo, spostamento in un'altra area, archivio (le ore restano) e ordinamento. Un progetto con ore registrate non si elimina, si archivia; un'area non si elimina finché ha progetti con ore.
 
-### Import Todoist
+### Ricorrenza
 
-L'elenco dei task completati importati nel timesheet, raggruppati per data. Si può correggere l'import (data, progetto, ore, nota): le ore si spostano di conseguenza. Eliminare un import toglie le sue ore dalla registrazione del giorno. Un import si fa da "Importa completati" in Settimana o Giorno.
+Il template: una griglia giorno per fascia dove si aggiungono, spostano, duplicano e tolgono i blocchi, con la barra di capacità per fascia. In fondo, il totale della settimana e le ore per area. Ogni modifica congela prima le settimane passate.
 
 ### Impostazioni
 
 - **Aspetto**: tema chiaro, scuro o del sistema.
 - **Pianificazione**: capacità per slot e soglia ore/minuti (un numero nudo sopra la soglia, di partenza 9, è letto come minuti; `1:30` è sempre esplicito).
 - **Todoist**: token, cifrato nel sistema; importazione dei progetti, con l'elenco dei progetti Timebox che non esistono più in Todoist.
-- **CLI e MCP**: installazione degli strumenti e configurazione degli agent.
+- **MCP**: installazione del server e configurazione degli agent.
 - **Database**: file in uso, scelta di un altro file, nuovo database.
 - **Dati**: dati di prova e cancellazione totale.
 - **Aggiornamenti**: stato e installazione.

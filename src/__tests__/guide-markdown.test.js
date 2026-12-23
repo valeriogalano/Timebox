@@ -46,7 +46,7 @@ test('la guida ha le sezioni attese, una per schermata, e il glossario', async (
   const blocks = parseGuide(fs.readFileSync(path.join(root, 'docs', 'guida.md'), 'utf8'));
   const headings = blocks.filter(b => b.type === 'h2' || b.type === 'h3').map(b => b.text);
   for (const h of ['Concetti', 'Schermate', 'Glossario', 'Giorno', 'Settimana', 'Andamento', 'Ricorrenza',
-    'Aree', 'Registro', 'Rendiconto', 'Import Todoist', 'Impostazioni', 'Pagina iPhone']) {
+    'Aree', 'Registro', 'Rendiconto', 'Impostazioni', 'Pagina iPhone']) {
     assert.ok(headings.includes(h), `manca la sezione "${h}"`);
   }
 });

@@ -103,16 +103,6 @@ function formatLocalDate(date) {
   return `${y}-${m}-${d}`;
 }
 
-function addDaysToDateStr(dateStr, days) {
-  const date = new Date(`${dateStr}T00:00:00`);
-  date.setDate(date.getDate() + days);
-  return formatLocalDate(date);
-}
-
-function localDateStartIso(dateStr) {
-  return new Date(`${dateStr}T00:00:00`).toISOString();
-}
-
 function parseTodoistDurationHours(duration) {
   if (!duration) return null;
   if (typeof duration === 'object') {
@@ -155,7 +145,6 @@ function getToolInstallInfo() {
   return {
     platform: process.platform,
     installDir: getToolInstallDir(),
-    cliPath: getToolPath('timebox'),
     mcpPath: getMcpBinPath(),
     pathHint: process.platform === 'win32'
       ? `%APPDATA%\\Timebox\\bin`
@@ -405,34 +394,6 @@ function setupIpc() {
   ipcMain.handle('app:getHttpPort', () => HTTP_PORT);
   ipcMain.handle('app:getToolInstallInfo', () => getToolInstallInfo());
 
-  ipcMain.handle('app:checkCliInstalled', () => {
-    return [getToolPath('timebox'), getLegacyToolPath('timebox')]
-      .filter(Boolean)
-      .some(candidate => {
-        try {
-          const real = fs.realpathSync(candidate);
-          fs.accessSync(real, fs.constants.X_OK);
-          return true;
-        } catch { return false; }
-      });
-  });
-
-  ipcMain.handle('app:installCli', async () => {
-    const src = app.isPackaged
-      ? path.join(process.resourcesPath, 'timebox')
-      : path.join(__dirname, 'cli', 'standalone.js');
-    const dest = getToolPath('timebox');
-    const result = await installTool(src, dest);
-    if (!result.ok) return result;
-    try {
-      const real = fs.realpathSync(dest);
-      fs.accessSync(real, fs.constants.X_OK);
-      return { ok: true, path: dest };
-    } catch (e) {
-      return { error: `Comando creato ma non eseguibile: ${e.message}` };
-    }
-  });
-
   ipcMain.handle('app:checkMcpServerInstalled', () => {
     return [getMcpBinPath(), getLegacyToolPath('timebox-mcp')]
       .filter(Boolean)
@@ -543,11 +504,6 @@ function setupIpc() {
   ipcMain.handle('db:getTodoistCache',     (_, dates)               => q.getTodoistCache(dates));
   ipcMain.handle('db:setTodoistCache',     (_, dateStr, tasks, syncedAt) => q.setTodoistCache(dateStr, tasks, syncedAt));
   ipcMain.handle('db:getAllTodoistCache',  ()                       => q.getAllTodoistCache());
-  ipcMain.handle('db:getTodoistImports',   (_, from, to)             => q.getTodoistImports(from, to));
-  ipcMain.handle('db:saveTodoistImport',   (_, todoistImport)        => q.saveTodoistImport(todoistImport));
-  ipcMain.handle('db:updateTodoistImport', (_, todoistImport)        => q.updateTodoistImport(todoistImport));
-  ipcMain.handle('db:deleteTodoistImport', (_, todoistTaskId)        => q.deleteTodoistImport(todoistTaskId));
-  ipcMain.handle('db:importCompletedTodoistTasks', (_, imports)      => q.importCompletedTodoistTasks(imports));
   ipcMain.handle('db:getDayInsights',       (_, date)                 => getDayInsightsData(date || formatLocalDate(new Date())));
 
   ipcMain.handle('todoist:sync', async (_, timboxProjects, dates, debug) => {
@@ -648,84 +604,6 @@ function setupIpc() {
     for (const date of Object.keys(byDate)) byDate[date].sort(todoistTaskOrder);
     logger.info('todoist:sync byDate', { dates: Object.keys(byDate), counts: Object.fromEntries(Object.entries(byDate).map(([d, ts]) => [d, ts.length])) });
     return { byDate };
-  });
-
-  ipcMain.handle('todoist:getCompletedTasks', async (_, timboxProjects, dates, debug) => {
-    const token = decryptTodoistToken();
-    if (!token) return { error: 'no_token' };
-    if (!dates || dates.length === 0) return { tasks: [] };
-
-    const headers = { Authorization: `Bearer ${token}` };
-    const sortedDates = [...dates].sort();
-    const dateSet = new Set(sortedDates);
-    const since = localDateStartIso(sortedDates[0]);
-    const until = localDateStartIso(addDaysToDateStr(sortedDates[sortedDates.length - 1], 1));
-
-    logger.info('todoist:completed dates', { dates: sortedDates, since, until });
-
-    const completedTasks = [];
-    let cursor = null;
-    do {
-      const params = new URLSearchParams({ since, until, limit: '200' });
-      if (cursor) params.set('cursor', cursor);
-      const url = `https://api.todoist.com/api/v1/tasks/completed/by_completion_date?${params}`;
-      const res = await fetch(url, { headers });
-      if (!res.ok) {
-        logger.info('todoist:completed error', { status: res.status });
-        return { error: 'api_error', status: res.status };
-      }
-      const data = await res.json();
-      completedTasks.push(...(data.items ?? data.results ?? data.tasks ?? []));
-      cursor = data.next_cursor ?? null;
-    } while (cursor);
-
-    const projectsResult = await fetchTodoistProjects(headers);
-    if (projectsResult.error) return { error: projectsResult.error, status: projectsResult.status };
-    const todoistProjects = projectsResult.projects;
-    const importedIds = new Set(q.getTodoistImportIds(completedTasks.map(task => task.id)));
-
-    function matchProject(todoistProjectId) {
-      const tp = todoistProjects.find(p => p.id === todoistProjectId);
-      if (!tp) return null;
-      return timboxProjects.find(p => p.name === tp.name) ?? null;
-    }
-
-    const tasks = [];
-    for (const t of completedTasks) {
-      if (!t.id || importedIds.has(t.id)) continue;
-      const completedAt = t.completed_at ?? t.completedAt ?? null;
-      if (!completedAt) continue;
-      const date = formatLocalDate(new Date(completedAt));
-      if (!dateSet.has(date)) continue;
-      const proj = matchProject(t.project_id);
-      if (debug) logger.info('todoist:completed match', { content: t.content, date, matched: proj?.name ?? null });
-      if (!proj) continue;
-      const todoistProject = todoistProjects.find(project => project.id === t.project_id) ?? null;
-      const hours = parseTodoistDurationHours(t.duration);
-      tasks.push({
-        id: t.id,
-        title: t.content ?? '',
-        content: t.content ?? '',
-        projectId: proj.id,
-        todoistProjectName: todoistProject?.name ?? null,
-        timeboxProjectName: proj.name,
-        labels: taskLabels(t),
-        hours,
-        estimatedHours: hours,
-        dueDate: taskDueValue(t.due),
-        completedAt,
-        completedDate: date,
-        dayOrder: t.day_order ?? null,
-        childOrder: t.child_order ?? null,
-        order: t.order ?? null,
-        matchStatus: 'matched',
-        completed: true,
-      });
-    }
-
-    tasks.sort((a, b) => a.completedDate.localeCompare(b.completedDate) || todoistTaskOrder(a, b));
-    logger.info('todoist:completed tasks', { fetched: completedTasks.length, candidates: tasks.length });
-    return { tasks };
   });
 
   ipcMain.handle('todoist:importProjects', async () => {

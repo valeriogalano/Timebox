@@ -71,7 +71,7 @@ when Electron cannot be launched (an agent session, CI, a machine without a disp
   replaces the read methods of the mock (`getClients`, `getProjects`, `getRecurring`,
   `getEntries`, `getProjectTotals`, `getProjectBillableTotals`, `getSetting`,
   `getWeekAreaStatuses`, `getWeekAreaTargets`, `getWeekOverrides`, `getWeekOverridesRange`, `getTodoistCache`,
-  `getAllTodoistCache`, `getTodoistImports`) with ones that answer from the dump. A
+  `getAllTodoistCache`) with ones that answer from the dump. A
   classic script placed there runs before the module entry, so the app only ever sees
   the patched API. Writes still go to the mock and never reach the database. Delete the
   copy and the dump when done.
@@ -124,7 +124,6 @@ TimeBox/
     queries.js      synchronous better-sqlite3 query layer; init(db) must run first
   cli/
     http-server.js  Local HTTP server used by main.js; isolated tests cover it
-    standalone.js   Installable zero-dependency CLI that talks to the HTTP server
     mcp-server.js   Installable zero-dependency MCP server over stdio
     index.js        Developer CLI with direct better-sqlite3 access
     db.js           Opens the developer CLI database
@@ -158,7 +157,6 @@ TimeBox/
       EntriesScreen.jsx
       AreasScreen.jsx
       RecurringScreen.jsx
-      TodoistImportScreen.jsx
       SettingsScreen.jsx
       GuideScreen.jsx   renders docs/guida.md
     guide-markdown.js   block parser behind GuideScreen (headings, paragraphs, nested bullets)
@@ -188,27 +186,25 @@ Renderer (React)
 
 `window.api` is available only inside Electron. `index.html` defines a mock `window.api` only when the preload has not already injected one. This mock is for browser preview and test workflows; do not remove it.
 
-Important exposed APIs are in `preload.js`: entity CRUD, entries, week overrides, weekly area status, Todoist sync/cache, database file actions, CLI/MCP installation, update status, update checks, and `onDbChanged`.
+Important exposed APIs are in `preload.js`: entity CRUD, entries, week overrides, weekly area status, Todoist sync/cache, database file actions, MCP installation, update status, update checks, and `onDbChanged`.
 
 ---
 
-## HTTP Server, CLI, and MCP
+## HTTP Server and MCP
 
 ```text
-cli/standalone.js  ─┐
-cli/mcp-server.js  ─┤─ HTTP 127.0.0.1:37373 ─── main.js ─── db/queries.js
+cli/mcp-server.js  ─┬─ HTTP 127.0.0.1:37373 ─── main.js ─── db/queries.js
 curl / scripts     ─┘
 ```
 
 The HTTP server runs inside Electron on `127.0.0.1:37373`. It starts in `app.whenReady()` after IPC setup.
 
-`cli/standalone.js` and `cli/mcp-server.js` are self-contained scripts using only Node built-ins. They never load `better-sqlite3`: they are copied out of the app as single files and must run with whatever Node the user has.
+`cli/mcp-server.js` is a self-contained script using only Node built-ins. It never loads `better-sqlite3`: it is copied out of the app as a single file and must run with whatever Node the user has.
 
 ### Installable Tools
 
-From Settings -> CLI and MCP:
+From Settings -> MCP:
 
-- Install CLI: creates a wrapper in `~/.local/bin/timebox` on macOS/Linux or `%APPDATA%\Timebox\bin\timebox.cmd` on Windows.
 - Install MCP server: creates a wrapper in `~/.local/bin/timebox-mcp` on macOS/Linux or `%APPDATA%\Timebox\bin\timebox-mcp.cmd` on Windows.
 - Install Codex MCP config.
 - Install Claude Code MCP config.
@@ -263,7 +259,7 @@ A second listener, off by default, macOS only. It exists so hours can be logged 
 
 `cli/mcp-server.js` implements MCP spec `2024-11-05` with JSON-RPC over stdio.
 
-Tools: `today`, `day_summary`, `day_free_capacity`, `day_ready_blocks`, `todoist_imported_tasks`, `day_mismatches`, `week`, `projects`, `entries`, `areas`, `status`, `log_hours`, `plan_vs_tracked`, `find_area`, `find_project`, `rename_area`, `update_area`, `rename_project`, `update_project`, `move_project`, `create_project`, `delete_project`, `merge_project_entries`, `get_recurring`, `set_recurring_slot`, `get_week_overrides`, `set_week_override`, `clear_week_override`, `week_targets`, `set_week_target`. `week_targets` reads target, Monday target, done, blocks left, gap and warnings per area; `set_week_target` appends a target; `status` lists the gap alerts of the current week. `entries`, `today` and `week` show each entry's id; entries have no slot.
+Tools: `today`, `day_summary`, `day_free_capacity`, `todoist_imported_tasks`, `day_mismatches`, `week`, `projects`, `entries`, `areas`, `status`, `log_hours`, `plan_vs_tracked`, `find_area`, `find_project`, `rename_area`, `update_area`, `rename_project`, `update_project`, `move_project`, `create_project`, `delete_project`, `merge_project_entries`, `get_recurring`, `set_recurring_slot`, `get_week_overrides`, `set_week_override`, `clear_week_override`, `week_targets`, `set_week_target`. `week_targets` reads target, Monday target, done, blocks left, gap and warnings per area; `set_week_target` appends a target; `status` lists the gap alerts of the current week. `entries`, `today` and `week` show each entry's id; entries have no slot.
 
 Codex manual configuration:
 
@@ -312,7 +308,7 @@ A `timebox.db` sitting in the repository root is **not** the app's database — 
 - Loads `clients`, `projects`, and `recurring` on mount.
 - Holds navigation state: `screen`, `weekOffset`, and theme.
 - Refreshes shared data on `db:changed` events.
-- Renders `DayScreen`, `WeeklyView`, `ProgressScreen`, `BillingScreen`, `AreasScreen`, `RecurringScreen`, `EntriesScreen`, `TodoistImportScreen`, `SettingsScreen` and `GuideScreen`.
+- Renders `DayScreen`, `WeeklyView`, `ProgressScreen`, `BillingScreen`, `AreasScreen`, `RecurringScreen`, `EntriesScreen`, `SettingsScreen` and `GuideScreen`.
 
 ### WeeklyView.jsx
 
@@ -326,11 +322,10 @@ A `timebox.db` sitting in the repository root is **not** the app's database — 
 - Saves edits optimistically through `window.api`.
 - Loads and saves per-week area status as sparse rows; missing row means `active`.
 
-### ProgressScreen, BillingScreen, EntriesScreen, TodoistImportScreen
+### ProgressScreen, BillingScreen, EntriesScreen
 
 - These screens load their own entry/cache ranges when opened.
 - Billing respects `billableHours` when present and `billed` state on entries.
-- TodoistImportScreen shows the ledger of imported completed tasks (`todoist_imports`) grouped by date; editing a row moves its hours, deleting it subtracts them.
 
 ---
 
@@ -349,11 +344,11 @@ Editing the weekly view must not mutate the `recurring` table.
 
 Logged hours have no slot. There is one entry per project and day (unique index `idx_entries_project_date` on `entries(projectId, date)`); slots (AM, PM, Sera) belong to planned blocks only (`recurring`, `week_overrides`), which also give Todoist tasks their time of day.
 
-- **Where hours are written.** Settimana (the day cell), Giorno → Ore (one row per project), Registro, quick log (the Q key, `Acme +1h`), the iPhone page, `log_hours` / `POST /log` / `timebox log`, and the Todoist completed-task import. All of them read and write the project's single entry for that day: `planDayEntrySave` (`src/dayPlanning.js`, twin in `lib/domain.js`) for the screens and the phone, `logHours` for the CLI and MCP, `addImportedHours` / `subtractImportedHours` for imports (matched on project and date).
+- **Where hours are written.** Settimana (the day cell), Giorno → Ore (one row per project), Registro, quick log (the Q key, `Acme +1h`), the iPhone page, and `log_hours` / `POST /log`. All of them read and write the project's single entry for that day: `planDayEntrySave` (`src/dayPlanning.js`, twin in `lib/domain.js`) for the screens and the phone, `logHours` for the CLI and MCP.
 - **Moving an entry onto a day the project already has.** `saveEntry` (`db/queries.js`) merges the two, like `mergeProjectEntries`: hours summed, billable hours summed as effective values (`mergeBillable`), billed only if both were (`mergeBilled`). This happens when the date or the project of an entry is changed in Registro.
 - **Block filling** is how logged hours relate to slots: `fillPlannedBlocks` (`src/dayPlanning.js`, twin in `lib/domain.js`) spreads an area's hours for the day over its blocks in slot order. `slotLogged` in `computeDayPlanning`, `slots[slot].trackedByArea` and `trackedHours` in `getDaySummaryData`, `coveredHours` in `plan_vs_tracked`, remaining capacity, extra blocks and the `day_*` diagnostics all come from that fill. It says how much of the plan is covered, not when the work happened.
-- **The migration** (`mergeSameDayEntries` in `db/schema.js`, run by `initDb` at every start). Entries of the same project on the same day are merged into the oldest row: hours summed, billable hours summed as effective values (`billableHours ?? hours`) and stored as `null` when the sum equals the hours, billed only if all were. Then `idx_entries_project_date_slot` is dropped and `idx_entries_project_date` created, and the `slotsTrackedSince` setting is deleted. When there is something to merge, the database is first copied next to its file as `<name>-before-entry-merge-<UTC timestamp>.db` with `VACUUM INTO` (a consistent copy that includes the `-wal` content; better-sqlite3's `db.backup()` is asynchronous and `initDb` is not); if the copy fails, nothing is merged. A merged database has no duplicates, so later starts neither copy nor change anything. The import ledger (`todoist_imports`) points at entries by project and date, so it needs no change.
-- **The `slot` columns stay.** `entries.slot` and `todoist_imports.slot` are no longer read or written (new rows get `NULL` and the column default). SQLite could drop them (`DROP COLUMN`, 3.35+), but an older app version writes and normalises `entries.slot` at startup and would fail to open a file without it; kept, a downgrade still opens the database. Do not read them.
+- **The migration** (`mergeSameDayEntries` in `db/schema.js`, run by `initDb` at every start). Entries of the same project on the same day are merged into the oldest row: hours summed, billable hours summed as effective values (`billableHours ?? hours`) and stored as `null` when the sum equals the hours, billed only if all were. Then `idx_entries_project_date_slot` is dropped and `idx_entries_project_date` created, and the `slotsTrackedSince` setting is deleted. When there is something to merge, the database is first copied next to its file as `<name>-before-entry-merge-<UTC timestamp>.db` with `VACUUM INTO` (a consistent copy that includes the `-wal` content; better-sqlite3's `db.backup()` is asynchronous and `initDb` is not); if the copy fails, nothing is merged. A merged database has no duplicates, so later starts neither copy nor change anything.
+- **The `slot` columns stay.** `entries.slot` and `todoist_imports.slot` are no longer read or written (new `entries` rows get `NULL`). SQLite could drop them (`DROP COLUMN`, 3.35+), but an older app version writes and normalises `entries.slot` at startup and would fail to open a file without it; kept, a downgrade still opens the database. Do not read them.
 
 ### Empty Week Overrides
 
@@ -381,7 +376,7 @@ There is one entry per `projectId + date`; the database enforces this with a uni
 
 `entries.billed` is stored as `INTEGER` 0/1 and normalized to boolean in queries. `entries.billableHours` can override billable time for billing/reporting while leaving actual tracked hours unchanged.
 
-**The override is an absolute value, also with Todoist imports.** An import of completed tasks (`addImportedHours` in `db/queries.js`) grows the worked hours, leaves an existing override where it is, and puts `billed` back to 0 (the added hours were never invoiced). So on an entry with 3h worked and 3.5h billable, importing 1h gives 4h worked and still 3.5h billable. Taking the import away (`subtractImportedHours`, from editing or deleting a row of the import ledger) subtracts the worked hours and changes the override only if it was a reduction, that is below the worked hours: it is capped at the hours still worked (3.5h billable on an entry back to 3h becomes 3h). An override at or above the worked hours is deliberate (a minimum, a round-up) and stays. The override never follows the import hour for hour. Do not change this without the maintainer deciding it (#123). Pinned by `cli/__tests__/import-subtract-billable.test.js` and `cli/__tests__/todoist-imports.test.js`.
+**`todoist_imports` is history.** The import of completed Todoist tasks was removed in December 2026 (never used). The table stays in the database with its rows, and no screen or query reads it: `mergeProjectEntries` moves its rows with the project, and deleting a project or resetting the data deletes them.
 
 ### Limits Count Both Worked and Billable Hours
 
@@ -487,7 +482,7 @@ Dependency-free inline Markdown renderer used for Todoist task text and, inside 
 
 ### GuideScreen and the Guide
 
-`docs/guida.md` is the in-app Guide ("Guida", last item of the sidebar, so ⌘1–9 keep their screens). It is Italian, explains Timebox only (not the planning routines), and is imported as raw text (`docs/guida.md?raw`), so it ships inside the renderer bundle with no runtime file access. `parseGuide` (`src/guide-markdown.js`, tested in `src/__tests__/guide-markdown.test.js`) turns it into blocks and `GuideScreen` renders them; no Markdown dependency. It handles `#`/`##`/`###`, paragraphs and `-` lists with one nesting level, nothing else: tables, quotes, numbered lists and code fences need a new block type in the parser first.
+`docs/guida.md` is the in-app Guide ("Guida", last item of the sidebar, ⌘9). It is Italian, explains Timebox only (not the planning routines), and is imported as raw text (`docs/guida.md?raw`), so it ships inside the renderer bundle with no runtime file access. `parseGuide` (`src/guide-markdown.js`, tested in `src/__tests__/guide-markdown.test.js`) turns it into blocks and `GuideScreen` renders them; no Markdown dependency. It handles `#`/`##`/`###`, paragraphs and `-` lists with one nesting level, nothing else: tables, quotes, numbered lists and code fences need a new block type in the parser first.
 
 - **The glossary is the single source of the words** used in the UI, help texts and agent skills. Do not define a term anywhere else; point at it. Rules that follow from it: hours are "ore lavorate" (not "tracciate", "svolte", "reali"), "capacità" only means the per-slot hours of Settings, "ritmo" only means the measured pace in In prospettiva, the hours of the blocks are "piano".
 - **Help texts point to the Guide** where a longer explanation exists, as `Vedi Guida → <heading>`. A test checks that every such pointer matches a heading of the Guide, so renaming a heading means updating the pointers.
@@ -505,11 +500,11 @@ Dependency-free inline Markdown renderer used for Todoist task text and, inside 
 6. Task durations are converted to hours and assigned to AM/PM slots.
 7. Results are sorted with `lib/todoist-order.js`, saved in `todoist_cache`, and returned as `{ byDate }`.
 
-The weekly view syncs only today and future dates. Past cached tasks are still visible in TodoistImportScreen.
+The weekly view syncs only today and future dates.
 
 ### Missing-from-Todoist Warning
 
-`todoist:importProjects` (Settings → CLI/MCP → "Importa progetti", not the weekly-view sync) also runs `q.findProjectsMissingFromTodoist(todoistProjects)` after importing: it lists active Timebox projects whose name isn't among the current Todoist projects. Since Todoist's REST API only lists active projects, this covers archived, deleted, and renamed alike, indistinguishably. Returned as `missingInTodoist` alongside `added`; `SettingsScreen` shows it as a plain list next to the import result. Nothing is archived automatically — the maintainer decides. Kept off the frequent weekly-view sync on purpose, so it stays a deliberate check rather than a recurring interruption.
+`todoist:importProjects` (Settings → Todoist → "Importa progetti", not the weekly-view sync) also runs `q.findProjectsMissingFromTodoist(todoistProjects)` after importing: it lists active Timebox projects whose name isn't among the current Todoist projects. Since Todoist's REST API only lists active projects, this covers archived, deleted, and renamed alike, indistinguishably. Returned as `missingInTodoist` alongside `added`; `SettingsScreen` shows it as a plain list next to the import result. Nothing is archived automatically — the maintainer decides. Kept off the frequent weekly-view sync on purpose, so it stays a deliberate check rather than a recurring interruption.
 
 ### Explicit Todoist Mapping Decision
 
@@ -588,7 +583,7 @@ Do this only for the logic the change actually touches. A feature is not a licen
 - `clients.billable`, `projects.archived`, and `entries.billed` are SQLite integers, not booleans. Normalize in `queries.js`.
 - `billableHours` is optional. `null` means billable time equals tracked time for billable areas.
 - Only areas with `billing === 'hourly'` bill hours. The € badge, the billable-hours override and the billed state apply there only; a `fixed` area has a fee but no hours to invoice. Use `isHourly(client)` (`src/utils.js`, twin in `lib/domain.js`) instead of testing `billing !== 'none'`. Outside hourly areas those fields are hidden, never erased: saving an entry keeps the stored `billableHours` and `billed` (`billingOnSave` in `src/utils.js`), so they come back intact if the area becomes hourly again and an already-billed entry does not reappear as unbilled.
-- The standalone CLI and MCP server require the app to be open.
+- The MCP server requires the app to be open.
 - The developer CLI in `cli/index.js` uses `better-sqlite3` directly, on the same prebuilt binary as the app.
 - Text is never smaller than 11px. Glyphs drawn as icons (`HelpDot`'s "?", `◇`, the SVG arrows and status dots) are exempt.
 - An area's color is for borders, dots and bars. Text in the area's color goes through `areaText(color)` (`src/area-colors.js`), which mixes it with the theme's text color: the raw color fails as text for the light ones (yellow, lavender).
