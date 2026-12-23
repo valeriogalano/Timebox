@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Removed
 - Giorno: il pannello "Blocchi pianificati senza azioni". I blocchi aperti in un'area sono normali, non qualcosa da segnalare; i mismatch veri restano. Con il pannello spariscono lo strumento MCP `day_ready_blocks`, `GET /day-ready-blocks` e i blocchi scoperti in `day_mismatches` e `/day/insights`.
+- La CLI installabile `timebox` e il suo pulsante nelle Impostazioni. Restano il server MCP e l'API HTTP. Un comando `timebox` già installato non funziona più e si può cancellare.
 
 ### Fixed
 - Giorno e Settimana: accanto ad "Aggiorna" c'è anche il giorno dell'ultima sincronizzazione Todoist, se non è di oggi.

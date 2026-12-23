@@ -56,8 +56,6 @@ contextBridge.exposeInMainWorld('api', {
 
   getHttpPort:            ()  => ipcRenderer.invoke('app:getHttpPort'),
   getToolInstallInfo:     ()  => ipcRenderer.invoke('app:getToolInstallInfo'),
-  checkCliInstalled:      ()  => ipcRenderer.invoke('app:checkCliInstalled'),
-  installCli:             ()  => ipcRenderer.invoke('app:installCli'),
   checkMcpServerInstalled: () => ipcRenderer.invoke('app:checkMcpServerInstalled'),
   installMcpServer:       ()  => ipcRenderer.invoke('app:installMcpServer'),
   checkMcpCodexInstalled: () => ipcRenderer.invoke('app:checkMcpCodexInstalled'),

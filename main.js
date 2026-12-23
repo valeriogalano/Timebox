@@ -405,34 +405,6 @@ function setupIpc() {
   ipcMain.handle('app:getHttpPort', () => HTTP_PORT);
   ipcMain.handle('app:getToolInstallInfo', () => getToolInstallInfo());
 
-  ipcMain.handle('app:checkCliInstalled', () => {
-    return [getToolPath('timebox'), getLegacyToolPath('timebox')]
-      .filter(Boolean)
-      .some(candidate => {
-        try {
-          const real = fs.realpathSync(candidate);
-          fs.accessSync(real, fs.constants.X_OK);
-          return true;
-        } catch { return false; }
-      });
-  });
-
-  ipcMain.handle('app:installCli', async () => {
-    const src = app.isPackaged
-      ? path.join(process.resourcesPath, 'timebox')
-      : path.join(__dirname, 'cli', 'standalone.js');
-    const dest = getToolPath('timebox');
-    const result = await installTool(src, dest);
-    if (!result.ok) return result;
-    try {
-      const real = fs.realpathSync(dest);
-      fs.accessSync(real, fs.constants.X_OK);
-      return { ok: true, path: dest };
-    } catch (e) {
-      return { error: `Comando creato ma non eseguibile: ${e.message}` };
-    }
-  });
-
   ipcMain.handle('app:checkMcpServerInstalled', () => {
     return [getMcpBinPath(), getLegacyToolPath('timebox-mcp')]
       .filter(Boolean)
