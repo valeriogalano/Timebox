@@ -1,5 +1,5 @@
 import { describe, test, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, fireEvent } from '@testing-library/react';
+import { render, fireEvent, waitFor } from '@testing-library/react';
 import AreasScreen from './AreasScreen.jsx';
 
 const clients = [{ id: 'c1', name: 'Area 1', color: '#4073ff', billing: 'none' }];
@@ -82,8 +82,54 @@ describe('AreasScreen / eliminare un\'area con ore', () => {
     );
     await findByText('· 40 €/h');   // i totali delle ore sono arrivati
     fireEvent.click(getByTitle('Elimina area'));
+    await waitFor(() => expect(alert).toHaveBeenCalled());
     expect(window.api.deleteClient).not.toHaveBeenCalled();
     expect(alert.mock.calls[0][0]).toContain('(Attivo, Archiviato (archiviato))');
     expect(alert.mock.calls[0][0]).toContain('sposta questi progetti in un\'altra area: archiviarli non basta. Gli archiviati si vedono con "Mostra archiviati".');
+  });
+
+  function renderAreas() {
+    const setClients = vi.fn();
+    const setProjects = vi.fn();
+    const view = render(
+      <AreasScreen clients={clients} projects={[projects[0]]} setClients={setClients} setProjects={setProjects} />
+    );
+    return { ...view, setClients, setProjects };
+  }
+
+  test.each(['Elimina area', 'Elimina progetto'])('%s: conta le ore registrate dopo l\'apertura della schermata', async title => {
+    vi.spyOn(window, 'alert').mockImplementation(() => {});
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
+    window.api.deleteClient = vi.fn();
+    window.api.deleteProject = vi.fn();
+    const { getByTitle } = renderAreas();
+    await waitFor(() => expect(getByTitle(title)).toBeInTheDocument());
+    worked = { p1: 1 };
+    fireEvent.click(getByTitle(title));
+    if (title === 'Elimina area') await waitFor(() => expect(window.alert).toHaveBeenCalled());
+    else await waitFor(() => expect(confirm.mock.calls[0]?.[0]).toContain('Archiviarlo invece?'));
+    expect(window.api.deleteClient).not.toHaveBeenCalled();
+    expect(window.api.deleteProject).not.toHaveBeenCalled();
+  });
+
+  test.each([['Elimina area', 'deleteClient'], ['Elimina progetto', 'deleteProject']])('%s: se il database rifiuta, lo dice e non toglie niente', async (title, method) => {
+    const alert = vi.spyOn(window, 'alert').mockImplementation(() => {});
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    window.api[method] = () => Promise.reject(new Error('has logged entries'));
+    const { getByTitle, setClients, setProjects } = renderAreas();
+    fireEvent.click(getByTitle(title));
+    await waitFor(() => expect(alert).toHaveBeenCalledWith('Eliminazione non riuscita: has logged entries'));
+    expect(setClients).not.toHaveBeenCalled();
+    expect(setProjects).not.toHaveBeenCalled();
+  });
+
+  test.each([['Elimina area', 'deleteClient', 'c1'], ['Elimina progetto', 'deleteProject', 'p1']])('%s: senza ore si elimina', async (title, method, id) => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    window.api[method] = vi.fn(() => Promise.resolve());
+    const { getByTitle, setProjects } = renderAreas();
+    fireEvent.click(getByTitle(title));
+    await waitFor(() => expect(setProjects).toHaveBeenCalled());
+    expect(window.api[method]).toHaveBeenCalledWith(id);
+    expect(setProjects.mock.calls[0][0]([projects[0]])).toEqual([]);
   });
 });

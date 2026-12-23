@@ -172,10 +172,22 @@ export default function AreasScreen({ clients, projects, setClients, setProjects
     }));
   }
 
-  function deleteClient(id) {
+  // Le ore si rileggono al clic: possono essere cambiate a schermata aperta (tasto Q, iPhone, MCP).
+  // Dallo schermo si toglie solo ciò che il database ha eliminato davvero.
+  async function runDelete(remove) {
+    try {
+      const totals = await window.api.getProjectTotals();
+      setWorkedTotals(totals);
+      await remove(totals);
+    } catch (err) {
+      window.alert(`Eliminazione non riuscita: ${err.message}`);
+    }
+  }
+
+  async function deleteClient(id, totals) {
     const area = clients.find(c => c.id === id);
     const areaProjects = projects.filter(p => p.clientId === id);
-    const withHours = projectsWithHours(areaProjects, workedTotals);
+    const withHours = projectsWithHours(areaProjects, totals);
     if (withHours.length > 0) {
       window.alert(
         `L'area "${area?.name}" ha progetti con ore registrate (${withHours.map(p => p.archived ? `${p.name} (archiviato)` : p.name).join(', ')}): ` +
@@ -189,7 +201,7 @@ export default function AreasScreen({ clients, projects, setClients, setProjects
       : `Eliminare l'area "${area?.name}"?`;
     if (!window.confirm(msg)) return;
     // deleteClient elimina anche i progetti, le ricorrenze e gli stati dell'area
-    window.api.deleteClient(id);
+    await window.api.deleteClient(id);
     setProjects(prev => prev.filter(p => p.clientId !== id));
     setClients(prev => {
       const next = prev.filter(c => c.id !== id);
@@ -282,9 +294,9 @@ export default function AreasScreen({ clients, projects, setClients, setProjects
     }));
   }
 
-  function deleteProject(projectId) {
+  async function deleteProject(projectId, totals) {
     const proj = projects.find(p => p.id === projectId);
-    const hours = projectHours(projectId, workedTotals);
+    const hours = projectHours(projectId, totals);
     if (hours > 0) {
       if (proj?.archived) {
         window.alert(`Il progetto "${proj?.name}" ha ${fmtH(hours)} registrate: eliminandolo le perderesti. Resta archiviato.`);
@@ -297,7 +309,7 @@ export default function AreasScreen({ clients, projects, setClients, setProjects
       return;
     }
     if (!window.confirm(`Eliminare il progetto "${proj?.name}"?`)) return;
-    window.api.deleteProject(projectId);
+    await window.api.deleteProject(projectId);
     setProjects(prev => prev.filter(p => p.id !== projectId));
   }
 
@@ -453,7 +465,7 @@ export default function AreasScreen({ clients, projects, setClients, setProjects
               value={sel.name}
               onChange={e => updateClient('name', e.target.value)}
               style={{ ...formInput, fontSize: 18, fontWeight: 800, border: 'none', padding: 0, flex: 1, background: 'transparent' }} />
-            <button onClick={() => deleteClient(sel.id)}
+            <button onClick={() => runDelete(totals => deleteClient(sel.id, totals))}
               title="Elimina area"
               style={{ padding: '5px 8px', borderRadius: 4, border: '1px solid var(--tb-border-mid)',
                 background: 'transparent', color: 'var(--tb-text-secondary)',
@@ -747,7 +759,7 @@ export default function AreasScreen({ clients, projects, setClients, setProjects
                             cursor: 'pointer', display: 'flex', alignItems: 'center', transition: 'all 0.2s', flexShrink: 0 }}>
                           {p.archived ? <UnarchiveIcon /> : <ArchiveIcon />}
                         </button>
-                        <button onClick={() => deleteProject(p.id)}
+                        <button onClick={() => runDelete(totals => deleteProject(p.id, totals))}
                           title="Elimina progetto"
                           aria-label="Elimina progetto"
                           style={{ padding: '4px 6px', borderRadius: 4, border: '1px solid var(--tb-border-mid)',
