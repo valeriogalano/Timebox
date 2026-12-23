@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-23
+
 ### Changed
 - Il selettore del periodo sta nella barra in alto, accanto al titolo, ed è lo stesso in Settimana, Giorno, Andamento e Rendiconto: frecce e "Oggi" restano fermi, "Oggi" è sempre visibile e le date hanno un solo formato (`21–27 dicembre 2026`).
 - Rendiconto: anche Mese / Trimestre / Date sta nella barra in alto; "Date" è il vecchio "Personalizzato".
