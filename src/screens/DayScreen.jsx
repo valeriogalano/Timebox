@@ -8,7 +8,7 @@ import SlotCapacityBar from '../components/SlotCapacityBar';
 import ExtraCell from '../components/ExtraCell';
 import MarkdownText from '../components/MarkdownText';
 import HelpDot from '../components/HelpDot';
-import { TodoistControlBar, TodoistSyncButton, TodoistImportButton, TodoistImportDialog } from '../components/TodoistControls';
+import { TodoistControlBar, TodoistSyncButton } from '../components/TodoistControls';
 import { TopbarSlot, PeriodNav } from '../components/TopbarPeriod';
 import { withAreaStatus } from './WeeklyView';
 
@@ -43,7 +43,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
   const [projectTotals, setProjectTotals] = useState({});
   const [weekEntries, setWeekEntries] = useState([]);
   const [dragging, setDragging] = useState(null);
-  const [todoistImportDialog, setTodoistImportDialog] = useState(null);
   const [weekAreaStatuses, setWeekAreaStatuses] = useState({});
 
   async function load() {
@@ -208,7 +207,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
             lastSyncLabel={syncedAt ? fmtSyncTime(syncedAt) : null}
             title="Aggiorna i task da Todoist per questo giorno"
           />
-          <TodoistImportButton dates={[today]} projects={projects} onOpen={setTodoistImportDialog} />
         </TodoistControlBar>
       </div>
 
@@ -263,28 +261,6 @@ export default function DayScreen({ externalRefreshTick, projects, onSynced, cli
           </Panel>
         </div>
       </div>
-      {todoistImportDialog && (
-        <TodoistImportDialog
-          dialog={todoistImportDialog}
-          clients={clients}
-          projects={projects}
-          onClose={() => setTodoistImportDialog(null)}
-          onImport={async imports => {
-            await window.api.importCompletedTodoistTasks(imports.map(item => ({
-              todoistTaskId: item.id,
-              projectId: item.projectId,
-              date: item.date,
-              hours: item.hours,
-              titleSnapshot: item.content || item.title || null,
-              importedAt: new Date().toISOString(),
-            })));
-            await load();
-            loadProjectTotals().then(setProjectTotals);
-            onEntryChange?.();
-            setTodoistImportDialog(null);
-          }}
-        />
-      )}
     </div>
   );
 }

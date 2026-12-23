@@ -134,9 +134,9 @@ For a future Codeberg mirror, either keep GitHub as the update provider or switc
   - macOS: `~/Library/Application Support/Timebox/logs/timebox.log`
   - Windows: `%APPDATA%\Timebox\logs\timebox.log`
   - Linux: `~/.config/Timebox/logs/timebox.log`
-- Installed CLI/MCP commands:
-  - macOS/Linux: `~/.local/bin/timebox` and `~/.local/bin/timebox-mcp`
-  - Windows: `%APPDATA%\Timebox\bin\timebox.cmd` and `%APPDATA%\Timebox\bin\timebox-mcp.cmd`
+- Installed MCP command:
+  - macOS/Linux: `~/.local/bin/timebox-mcp`
+  - Windows: `%APPDATA%\Timebox\bin\timebox-mcp.cmd`
 
 Claude Desktop automatic MCP configuration is currently macOS-only because the app writes Claude's macOS config file. Codex and Claude Code use their CLIs and are configured with the absolute path to `timebox-mcp`.
 

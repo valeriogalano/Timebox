@@ -94,7 +94,7 @@ Le ore lavorate si registrano senza fascia: c'è una registrazione per progetto 
 
 ## Schermate
 
-L'ordine è quello della sidebar. ⌘1…⌘9 aprono le prime nove; Q apre il QuickLog, dove si scrive `Acme +1h` per aggiungere ore a un progetto; ? mostra le scorciatoie. In Settimana, Giorno, Andamento e Rendiconto il periodo si sceglie nella barra in alto, accanto al titolo: ‹ › per spostarsi, "Oggi" per tornare a quello corrente.
+L'ordine è quello della sidebar. ⌘1…⌘9 le aprono; Q apre il QuickLog, dove si scrive `Acme +1h` per aggiungere ore a un progetto; ? mostra le scorciatoie. In Settimana, Giorno, Andamento e Rendiconto il periodo si sceglie nella barra in alto, accanto al titolo: ‹ › per spostarsi, "Oggi" per tornare a quello corrente.
 
 ### Giorno
 
@@ -103,13 +103,13 @@ Un giorno alla volta. Risponde a: cosa ho pianificato oggi, cosa ho fatto, cosa 
 - **Piano.** I blocchi del giorno per fascia, con la barra di capacità; si trascinano fra le fasce e la modifica è un override per quel giorno. Sotto, "Extra / fuori piano": ore fatte o task Todoist su aree senza blocco.
 - **Ore.** Una riga per progetto: le ore lavorate del giorno, con il selettore Lavorate / Fatturabili e quello Progetti lavorati / Tutti i progetti (⌘⇧H).
 - **Mismatch dopo sync.** Task Todoist che non tornano col piano: non mappati (nessun progetto Timebox con quel nome), fuori pianificazione (area senza blocco in quella fascia), oltre blocco (stima più grande delle ore libere del blocco), stime oltre il piano rimasto (le stime del giorno superano il piano che resta, cioè i blocchi meno le ore già fatte).
-- **Aggiorna / Importa completati.** Il primo scarica da Todoist i task del giorno; il secondo porta nel timesheet i task completati.
+- **Aggiorna.** Scarica da Todoist i task del giorno.
 
 ### Settimana
 
 La griglia della settimana: pianificare e registrare nello stesso posto. Risponde a: cosa è previsto ogni giorno, quanto ho fatto e dove devo intervenire.
 
-- **Prima riga.** Sincronizzazione Todoist per oggi e i giorni futuri, importazione dei completati, badge "Δ template" e "Ripristina template" (solo se la settimana ha override). A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
+- **Prima riga.** Sincronizzazione Todoist per oggi e i giorni futuri, badge "Δ template" e "Ripristina template" (solo se la settimana ha override). A destra il consuntivo: ore fatte sul piano, percentuale di piano coperta, quota fatturabile (Fatt.), non fatturabile (NF) ed extra; la freccia apre Andamento.
 - **Controlli.** Pianificazione Completa / Compatta / Nascosta (⌘⇧P), Progetti lavorati / Tutti i progetti (⌘⇧H), Ore lavorate / fatturabili (⌘⇧V).
 - **Riepilogo settimana / area.** Per area, fatto su piano, richiudibile.
 - **Pianificato.** I blocchi per giorno e fascia: si aggiungono, si cambiano, si trascinano. Il weekend si pianifica come gli altri giorni. Sotto, la riga Extra e la riga Bilancio: ore fatte dentro le aree pianificate sul piano del giorno, con "+N extra" per le ore fuori piano e "+N" tratteggiato per la pianificazione sopra il template.
@@ -145,10 +145,6 @@ Tutte le registrazioni di un intervallo (da inizio mese a oggi, all'apertura), f
 ### Rendiconto
 
 Le ore da fatturare, per mese, trimestre o fra due date (Mese / Trimestre / Date nella barra in alto). In testa Da fatturare, Fatturate e Fatturabili totali (con il valore in euro dove c'è una tariffa); sotto, un blocco per area a ore con i progetti e le registrazioni. Si segna fatturata una riga o tutte insieme; "Rimuovi fatturazione" le rimette da fatturare. Le aree a compenso fisso compaiono solo come riga di riepilogo.
-
-### Import Todoist
-
-L'elenco dei task completati importati nel timesheet, raggruppati per data. Si può correggere l'import (data, progetto, ore, nota): le ore si spostano di conseguenza. Eliminare un import toglie le sue ore dalla registrazione del giorno. Un import si fa da "Importa completati" in Settimana o Giorno.
 
 ### Impostazioni
 

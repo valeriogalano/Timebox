@@ -14,7 +14,6 @@ import AreasScreen from './screens/AreasScreen';
 import RecurringScreen from './screens/RecurringScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import EntriesScreen from './screens/EntriesScreen';
-import TodoistImportScreen from './screens/TodoistImportScreen';
 import GuideScreen from './screens/GuideScreen';
 import { SLOT_CAPACITY_SETTING_KEY, normalizeSlotCapacity } from './slot-capacity';
 import { MINUTES_THRESHOLD_SETTING_KEY, DEFAULT_MINUTES_THRESHOLD, setMinutesThreshold } from './hours-threshold';
@@ -25,11 +24,9 @@ const NAV_ITEMS = [
   { id: 'progress',   label: 'Andamento',      icon: ChartIcon     },
   { id: 'billing',    label: 'Rendiconto',      icon: BillingIcon   },
   { id: 'entries',    label: 'Registro',        icon: ListIcon      },
-  { id: 'todoist-import', label: 'Import Todoist', icon: TodoistIcon   },
   { id: 'areas',      label: 'Aree',            icon: ClientsIcon   },
   { id: 'recurring',  label: 'Ricorrenza',      icon: RepeatIcon    },
   { id: 'settings',   label: 'Impostazioni',    icon: SettingsIcon  },
-  // Ultima: ⌘1–9 restano sulle prime nove schermate.
   { id: 'guide',      label: 'Guida',           icon: GuideIcon     },
 ];
 
@@ -41,7 +38,6 @@ function RepeatIcon()   { return <svg width="15" height="15" viewBox="0 0 15 15"
 function SettingsIcon() { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="2" stroke="currentColor" strokeWidth="1.4"/><path d="M7.5 1v1.5M7.5 12.5V14M14 7.5h-1.5M2.5 7.5H1M11.7 3.3l-1.1 1.1M4.4 10.6l-1.1 1.1M11.7 11.7l-1.1-1.1M4.4 4.4 3.3 3.3" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
 function GuideIcon()    { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M2 2.5C2 1.67 2.67 1 3.5 1H12v11H3.5C2.67 12 2 12.67 2 13.5V2.5Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round"/><path d="M2 13.5C2 14.33 2.67 14 3.5 14H12" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
 function ListIcon()     { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><path d="M3 4h9M3 7.5h9M3 11h9" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
-function TodoistIcon()   { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><circle cx="7.5" cy="7.5" r="6" stroke="currentColor" strokeWidth="1.4"/><path d="M5 7.5l1.8 1.8L10 5.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round"/></svg>; }
 function BillingIcon()  { return <svg width="15" height="15" viewBox="0 0 15 15" fill="none"><rect x="1" y="2" width="13" height="11" rx="1.5" stroke="currentColor" strokeWidth="1.4"/><path d="M1 5.5h13" stroke="currentColor" strokeWidth="1.2"/><path d="M4 9h2M9 9h2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>; }
 function SidebarIcon()  { return <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="1" y="2" width="14" height="12" rx="2" stroke="currentColor" strokeWidth="1.4"/><path d="M6 2v12" stroke="currentColor" strokeWidth="1.4"/></svg>; }
 
@@ -428,7 +424,6 @@ export default function App() {
           {screen === 'entries' && (
             <EntriesScreen clients={clients} projects={projects} onEntryChange={refreshSidebar} />
           )}
-          {screen === 'todoist-import' && <TodoistImportScreen clients={clients} projects={projects} />}
           {screen === 'guide' && <GuideScreen />}
           {screen === 'settings' && (
             <SettingsScreen

@@ -11,7 +11,7 @@ import AreaStatusGlyph from '../components/AreaStatusGlyph';
 import Glyph from '../components/Glyph';
 import OverCapacityBar from '../components/OverCapacityBar';
 import { areaText } from '../area-colors';
-import { TodoistControlBar, TodoistSyncButton, TodoistImportButton, TodoistImportDialog } from '../components/TodoistControls';
+import { TodoistControlBar, TodoistSyncButton } from '../components/TodoistControls';
 import { TopbarSlot, PeriodNav } from '../components/TopbarPeriod';
 import { getEffectiveBlocks, computeDayPlanning, mergeProjectDayEntries, planDayEntrySave } from '../dayPlanning';
 import { forecastTodayIndex, weekForecast, weeklyLimitsAtRisk } from '../week-forecast';
@@ -80,7 +80,6 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
   const [hideEmpty, setHideEmpty] = useState(() => localStorage.getItem('timebox-hide-empty-projects') === 'true');
   const [summaryOpen, setSummaryOpen] = useState(() => localStorage.getItem('timebox-week-summary-collapsed') !== 'true');
   const [viewMode, setViewMode] = useState(() => localStorage.getItem('timebox-timesheet-view') === 'billable' ? 'billable' : 'tracked');
-  const [todoistImportDialog, setTodoistImportDialog] = useState(null);
   const [planningMode, setPlanningMode] = useState(() => {
     const saved = localStorage.getItem('timebox-planning-mode');
     if (PLANNING_MODES.includes(saved)) return saved;
@@ -656,11 +655,6 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
               lastSyncLabel={todoistLastSyncLabel}
               title="Aggiorna i task da Todoist per oggi e i giorni futuri"
             />
-            <TodoistImportButton
-              dates={days.map(d => d.dateStr)}
-              projects={projects}
-              onOpen={setTodoistImportDialog}
-            />
           </TodoistControlBar>
           {hasOverride && (
             <>
@@ -1019,33 +1013,6 @@ export default function WeeklyView({ clients, projects, recurring, weekOffset, s
           </div>
         </div>
       </div>
-      {todoistImportDialog && (
-        <TodoistImportDialog
-          dialog={todoistImportDialog}
-          clients={clients}
-          projects={projects}
-          onClose={() => setTodoistImportDialog(null)}
-          onImport={async imports => {
-            await window.api.importCompletedTodoistTasks(imports.map(item => ({
-                todoistTaskId: item.id,
-                projectId: item.projectId,
-                date: item.date,
-                hours: item.hours,
-                titleSnapshot: item.content || item.title || null,
-                importedAt: new Date().toISOString(),
-              })));
-            const sunday = addDays(monday, 6);
-            const [entries, totals] = await Promise.all([
-              window.api.getEntries(fmt(monday), fmt(sunday)),
-              loadProjectTotals(),
-            ]);
-            setWeekEntries(entries);
-            setProjectTotals(totals);
-            onEntryChange?.();
-            setTodoistImportDialog(null);
-          }}
-        />
-      )}
     </div>
   );
 }

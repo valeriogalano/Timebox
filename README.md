@@ -129,10 +129,6 @@ The Rendiconto screen is a supporting workflow for billable areas, not the cente
 
 The Registro screen is a tabular log of tracked work. It supports date, area, and project filters; inline editing; billed-state changes; deletion; and live totals for the active filter.
 
-### Import Todoist
-
-The Import Todoist screen lists the completed Todoist tasks imported into the timesheet, grouped by date. A row can be corrected (date, project, hours, note), which moves its hours, or deleted, which removes them.
-
 ### Aree (areas)
 
 The Aree screen manages areas and their projects:
@@ -182,7 +178,7 @@ Timebox reads open Todoist tasks through the Todoist REST API v1.
 6. Results are cached in `todoist_cache`, one row per date.
 7. Matched tasks appear as blue overlays on planned blocks; leftover task time appears in Extra.
 
-Todoist tasks are shown only for today and future days in the weekly view. Past cached data remains available in the Import Todoist screen.
+Todoist tasks are shown only for today and future days in the weekly view.
 
 ### Product decision: no explicit Todoist-to-project mapping
 
