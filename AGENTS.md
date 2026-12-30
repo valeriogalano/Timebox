@@ -103,6 +103,8 @@ To develop without publishing new app versions:
 4. Open a pull request when ready for CI validation.
 5. Do not create or push `v*` tags until intentionally releasing a new version.
 
+Before merging a pull request, explain in plain words what it changes, the risk, and whether it needs trying by hand. Then wait for an explicit go-ahead, one pull request at a time: a general "help me merge these" does not approve each merge.
+
 ---
 
 ## Project Structure
